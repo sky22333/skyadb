@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,6 +52,11 @@ class MirrorViewModel(
     @Volatile private var started = false
     private var startJob: Job? = null
     private var latestSurface: Surface? = null
+    @Volatile private var inForeground = true
+    @Volatile private var hasConnected = false
+    private val reconnectLock = Any()
+    private var reconnectJob: Job? = null
+    private var reconnectAttempts = 0
 
     init {
         controlScope.launch { processControlCommands() }
@@ -73,12 +79,22 @@ class MirrorViewModel(
             return
         }
         if (started) return
-        start(surface)
+        if (hasConnected) {
+            scheduleReconnect()
+        } else {
+            start(surface)
+        }
     }
 
     fun onSurfaceDestroyed() {
         latestSurface = null
         repository.clearSurface()
+    }
+
+    /** 由 MirrorScreen 的生命周期监听调用：仅在回到前台且断连时触发有限次自动重连。 */
+    fun setForeground(foreground: Boolean) {
+        inForeground = foreground
+        if (foreground) scheduleReconnect()
     }
 
     private fun start(surface: Surface) {
@@ -127,11 +143,15 @@ class MirrorViewModel(
                                         )
                                 )
                             }
+                            // 回前台时段内断连，走限次退避重连；后台不重连，等 setForeground(true) 触发。
+                            scheduleReconnect()
                         },
                         onAudioError = { state.update { it.copy(audioError = appString(R.string.scrcpy_audio_stream_error)) } },
                     )
             ) {
                 is AdbOperationResult.Success -> {
+                    hasConnected = true
+                    reconnectAttempts = 0
                     latestSurface?.takeIf { it.isValid }?.let { repository.setSurface(it) }
                     state.update { snapshot ->
                         snapshot.copy(
@@ -146,8 +166,32 @@ class MirrorViewModel(
                             status = OperationStatus.Failed(result.message, result.suggestion)
                         )
                     }
+                    scheduleReconnect()
                 }
             }
+        }
+    }
+
+    /**
+     * 有限次退避重连：仅在前台、此前成功连接过、当前确实断连且未主动退出时触发。
+     * 后台不重连（避免耗电），等回到前台 setForeground(true) 时再尝试。
+     */
+    private fun scheduleReconnect() {
+        synchronized(reconnectLock) {
+            if (!inForeground || !hasConnected || started) return
+            if (reconnectJob?.isActive == true) return
+            if (reconnectAttempts >= MaxReconnectAttempts) return
+            val surface = latestSurface?.takeIf { it.isValid } ?: return
+            reconnectAttempts++
+            val attempt = reconnectAttempts
+            reconnectJob =
+                viewModelScope.launch {
+                    delay(ReconnectDelayMillis * attempt)
+                    if (!inForeground || !hasConnected || started) return@launch
+                    val current = latestSurface?.takeIf { it.isValid } ?: return@launch
+                    state.update { it.copy(status = OperationStatus.Running(appString(R.string.mirror_starting))) }
+                    start(current)
+                }
         }
     }
 
@@ -181,6 +225,9 @@ class MirrorViewModel(
     }
 
     fun stop() {
+        reconnectJob?.cancel()
+        reconnectAttempts = 0
+        hasConnected = false
         startJob?.cancel()
         started = false
         latestSurface = null
@@ -193,6 +240,9 @@ class MirrorViewModel(
     }
 
     override fun onCleared() {
+        reconnectJob?.cancel()
+        reconnectAttempts = 0
+        hasConnected = false
         startJob?.cancel()
         started = false
         latestSurface = null
@@ -254,5 +304,10 @@ class MirrorViewModel(
         data class Key(val keyCode: Int) : ControlCommand
 
         data class Text(val text: String) : ControlCommand
+    }
+
+    private companion object {
+        const val MaxReconnectAttempts = 3
+        const val ReconnectDelayMillis = 800L
     }
 }
