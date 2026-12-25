@@ -13,6 +13,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.TextureView
+import android.view.View
 import android.graphics.SurfaceTexture
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.animation.AnimatedVisibility
@@ -26,10 +27,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,8 +45,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.sky22333.skyadb.ui.components.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,10 +64,15 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.model.OperationStatus
+import com.sky22333.skyadb.scrcpy.MirrorNavigationMode
+import kotlin.math.roundToInt
 
 @Composable
 fun MirrorScreen(
@@ -72,9 +80,10 @@ fun MirrorScreen(
     viewModel: MirrorViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
     var surface by remember { mutableStateOf<Surface?>(null) }
     var inputText by remember { mutableStateOf("") }
-    var controlsVisible by rememberSaveable { mutableStateOf(true) }
+    var controlsVisible by rememberSaveable { mutableStateOf(false) }
     var keyboardVisible by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -83,9 +92,22 @@ fun MirrorScreen(
         focus.clearFocus()
         keyboard?.hide()
     }
+    val threeButtonNavigation = uiState.navigationMode == MirrorNavigationMode.ThreeButton
 
-    DisposableEffect(Unit) {
-        onDispose { viewModel.stop() }
+    LaunchedEffect(uiState.navigationMode) {
+        controlsVisible = uiState.navigationMode == MirrorNavigationMode.ThreeButton
+        if (!controlsVisible) hideKeyboard()
+    }
+
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            viewModel.stop()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -99,6 +121,7 @@ fun MirrorScreen(
                     containerHeight = maxHeight.value,
                     videoWidth = uiState.videoWidth,
                     videoHeight = uiState.videoHeight,
+                    scalePercent = uiState.scale.percent,
                 )
             AndroidView(
                 modifier = surfaceModifier,
@@ -130,40 +153,65 @@ fun MirrorScreen(
 
                                     override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
                                 }
-                            setOnTouchListener { view, event ->
-                                if (event.actionMasked == MotionEvent.ACTION_UP) view.performClick()
-                                if (surface != null) {
-                                    viewModel.sendTouch(event, view.width, view.height)
-                                }
-                                true
-                            }
                         }
+                },
+            )
+
+            // 全屏透明触控层：覆盖画面与黑边，把黑边坐标平移到画面坐标系，
+            // 由 MirrorCoordinateMapper clamp 到有效边缘，消除黑边点空与边缘手势误触。
+            AndroidView(
+                modifier = Modifier.matchParentSize(),
+                factory = { context -> View(context) },
+                update = { touchLayer ->
+                    touchLayer.setOnTouchListener { view, event ->
+                        if (event.actionMasked == MotionEvent.ACTION_UP) view.performClick()
+                        val rect =
+                            surfaceRectInPx(
+                                containerWidth = view.width.toFloat(),
+                                containerHeight = view.height.toFloat(),
+                                videoWidth = uiState.videoWidth,
+                                videoHeight = uiState.videoHeight,
+                                scalePercent = uiState.scale.percent,
+                            )
+                        if (surface != null) {
+                            viewModel.sendTouch(
+                                event = event,
+                                width = rect.width.roundToInt(),
+                                height = rect.height.roundToInt(),
+                                offsetX = -rect.left,
+                                offsetY = -rect.top,
+                            )
+                        }
+                        true
+                    }
                 },
             )
         }
 
-        MirrorTopActions(
-            controlsVisible = controlsVisible,
-            onToggleControls = {
-                controlsVisible = !controlsVisible
-                if (!controlsVisible) hideKeyboard()
-            },
-            onToggleKeyboard = {
-                if (keyboardVisible) hideKeyboard()
-                else {
-                    controlsVisible = true
-                    keyboardVisible = true
-                }
-            },
-            onClose = onBackClick,
-        )
+        if (threeButtonNavigation) {
+            MirrorTopActions(
+                controlsVisible = controlsVisible,
+                onToggleControls = {
+                    controlsVisible = !controlsVisible
+                    if (!controlsVisible) hideKeyboard()
+                },
+                onToggleKeyboard = {
+                    if (keyboardVisible) hideKeyboard()
+                    else {
+                        controlsVisible = true
+                        keyboardVisible = true
+                    }
+                },
+                onClose = onBackClick,
+            )
+        }
 
         uiState.audioError?.let { error ->
             Text(error, modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp), color = Color.White)
         }
 
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = threeButtonNavigation && controlsVisible,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn(tween(150)),
             exit = fadeOut(tween(100)),
@@ -196,17 +244,64 @@ private fun Modifier.mirrorSurface(
     containerHeight: Float,
     videoWidth: Int,
     videoHeight: Int,
+    scalePercent: Int,
 ): Modifier {
     if (containerWidth <= 0f || containerHeight <= 0f || videoWidth <= 0 || videoHeight <= 0) {
         return fillMaxSize()
     }
     val videoRatio = videoWidth.toFloat() / videoHeight.toFloat()
     val containerRatio = containerWidth / containerHeight
-    return if (containerRatio > videoRatio) {
-        fillMaxHeight().aspectRatio(videoRatio)
+    val fitWidth: Float
+    val fitHeight: Float
+    if (containerRatio > videoRatio) {
+        fitHeight = containerHeight
+        fitWidth = containerHeight * videoRatio
     } else {
-        fillMaxWidth().aspectRatio(videoRatio)
+        fitWidth = containerWidth
+        fitHeight = containerWidth / videoRatio
     }
+    val factor = scalePercent.coerceIn(50, 100) / 100f
+    return width((fitWidth * factor).dp).height((fitHeight * factor).dp)
+}
+
+private data class SurfaceRectInPx(
+    val left: Float,
+    val top: Float,
+    val width: Float,
+    val height: Float,
+)
+
+/** 与 mirrorSurface 完全一致的布局比例换算，输出画面在触控层中的像素矩形。 */
+private fun surfaceRectInPx(
+    containerWidth: Float,
+    containerHeight: Float,
+    videoWidth: Int,
+    videoHeight: Int,
+    scalePercent: Int,
+): SurfaceRectInPx {
+    if (containerWidth <= 0f || containerHeight <= 0f || videoWidth <= 0 || videoHeight <= 0) {
+        return SurfaceRectInPx(0f, 0f, containerWidth, containerHeight)
+    }
+    val videoRatio = videoWidth.toFloat() / videoHeight.toFloat()
+    val containerRatio = containerWidth / containerHeight
+    val fitWidth: Float
+    val fitHeight: Float
+    if (containerRatio > videoRatio) {
+        fitHeight = containerHeight
+        fitWidth = containerHeight * videoRatio
+    } else {
+        fitWidth = containerWidth
+        fitHeight = containerWidth / videoRatio
+    }
+    val factor = scalePercent.coerceIn(50, 100) / 100f
+    val width = fitWidth * factor
+    val height = fitHeight * factor
+    return SurfaceRectInPx(
+        left = (containerWidth - width) / 2f,
+        top = (containerHeight - height) / 2f,
+        width = width,
+        height = height,
+    )
 }
 
 @Composable

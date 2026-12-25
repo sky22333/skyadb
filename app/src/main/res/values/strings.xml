@@ -40,6 +40,13 @@
     <string name="mirror_quality_smooth">Smooth</string>
     <string name="mirror_quality_balanced">Balanced</string>
     <string name="mirror_quality_high">High</string>
+    <string name="mirror_navigation_gesture">Full-screen gestures</string>
+    <string name="mirror_navigation_three_button">Three-button navigation</string>
+    <string name="mirror_scale_100">100%</string>
+    <string name="mirror_scale_90">90%</string>
+    <string name="mirror_scale_80">80%</string>
+    <string name="mirror_scale_70">70%</string>
+    <string name="mirror_scale_60">60%</string>
 
     <!-- Navigation / common -->
     <string name="nav_devices">Devices</string>
@@ -62,6 +69,8 @@
     <string name="settings_scan_ranges_title">Scan ranges</string>
     <string name="settings_scan_ranges_placeholder">e.g. 10.43.180.0/24</string>
     <string name="settings_mirror_quality_title">Mirror quality</string>
+    <string name="settings_mirror_navigation_title">Mirror navigation</string>
+    <string name="settings_mirror_scale_title">Mirror display scale</string>
     <string name="settings_theme_mode_title">Theme mode</string>
     <string name="settings_diagnostics_title">Diagnostic log</string>
     <string name="settings_clear_recent_devices_title">Clear recent devices</string>

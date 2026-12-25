@@ -40,6 +40,13 @@
     <string name="mirror_quality_smooth">流暢</string>
     <string name="mirror_quality_balanced">均衡</string>
     <string name="mirror_quality_high">高畫質</string>
+    <string name="mirror_navigation_gesture">全螢幕手勢</string>
+    <string name="mirror_navigation_three_button">三鍵導覽</string>
+    <string name="mirror_scale_100">100%</string>
+    <string name="mirror_scale_90">90%</string>
+    <string name="mirror_scale_80">80%</string>
+    <string name="mirror_scale_70">70%</string>
+    <string name="mirror_scale_60">60%</string>
 
     <!-- Navigation / common -->
     <string name="nav_devices">裝置</string>
@@ -62,6 +69,8 @@
     <string name="settings_scan_ranges_title">掃描範圍</string>
     <string name="settings_scan_ranges_placeholder">例如 10.43.180.0/24</string>
     <string name="settings_mirror_quality_title">螢幕鏡射畫質</string>
+    <string name="settings_mirror_navigation_title">螢幕鏡射導航方式</string>
+    <string name="settings_mirror_scale_title">螢幕鏡射畫面縮放</string>
     <string name="settings_theme_mode_title">主題模式</string>
     <string name="settings_diagnostics_title">診斷記錄</string>
     <string name="settings_clear_recent_devices_title">清除最近使用的裝置</string>

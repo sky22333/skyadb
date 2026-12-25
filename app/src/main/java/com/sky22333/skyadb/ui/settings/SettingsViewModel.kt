@@ -11,7 +11,9 @@ import com.sky22333.skyadb.discovery.NetworkInfoProvider
 import com.sky22333.skyadb.discovery.ScanRangeParser
 import com.sky22333.skyadb.i18n.AppLanguage
 import com.sky22333.skyadb.i18n.appString
+import com.sky22333.skyadb.scrcpy.MirrorNavigationMode
 import com.sky22333.skyadb.scrcpy.MirrorQualityPreset
+import com.sky22333.skyadb.scrcpy.MirrorScale
 import com.sky22333.skyadb.validation.NetworkInputValidator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +27,8 @@ data class SettingsUiState(
     val scanRanges: String = "",
     val themeMode: ThemeMode = ThemeMode.System,
     val mirrorQualityPreset: MirrorQualityPreset = MirrorQualityPreset.Balanced,
+    val mirrorNavigationMode: MirrorNavigationMode = MirrorNavigationMode.Gesture,
+    val mirrorScale: MirrorScale = MirrorScale.Percent80,
 )
 
 class SettingsViewModel(
@@ -47,6 +51,8 @@ class SettingsViewModel(
                     scanRanges = scanRanges,
                     themeMode = settings.themeMode,
                     mirrorQualityPreset = settings.mirrorQualityPreset,
+                    mirrorNavigationMode = settings.mirrorNavigationMode,
+                    mirrorScale = settings.mirrorScale,
                 )
                 if (!defaultScanRangeSaved && settings.scanRanges.isBlank() && scanRanges.isNotBlank()) {
                     defaultScanRangeSaved = true
@@ -116,6 +122,20 @@ class SettingsViewModel(
         state.value = state.value.copy(mirrorQualityPreset = preset)
         viewModelScope.launch {
             settingsStore.updateMirrorQualityPreset(preset)
+        }
+    }
+
+    fun onMirrorNavigationModeSelected(mode: MirrorNavigationMode) {
+        state.value = state.value.copy(mirrorNavigationMode = mode)
+        viewModelScope.launch {
+            settingsStore.updateMirrorNavigationMode(mode)
+        }
+    }
+
+    fun onMirrorScaleSelected(scale: MirrorScale) {
+        state.value = state.value.copy(mirrorScale = scale)
+        viewModelScope.launch {
+            settingsStore.updateMirrorScale(scale)
         }
     }
 
