@@ -26,10 +26,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,8 +44,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.sky22333.skyadb.ui.components.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,10 +63,14 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.model.OperationStatus
+import com.sky22333.skyadb.scrcpy.MirrorNavigationMode
 
 @Composable
 fun MirrorScreen(
@@ -72,9 +78,10 @@ fun MirrorScreen(
     viewModel: MirrorViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current
     var surface by remember { mutableStateOf<Surface?>(null) }
     var inputText by remember { mutableStateOf("") }
-    var controlsVisible by rememberSaveable { mutableStateOf(true) }
+    var controlsVisible by rememberSaveable { mutableStateOf(false) }
     var keyboardVisible by rememberSaveable { mutableStateOf(false) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
@@ -83,9 +90,22 @@ fun MirrorScreen(
         focus.clearFocus()
         keyboard?.hide()
     }
+    val threeButtonNavigation = uiState.navigationMode == MirrorNavigationMode.ThreeButton
 
-    DisposableEffect(Unit) {
-        onDispose { viewModel.stop() }
+    LaunchedEffect(uiState.navigationMode) {
+        controlsVisible = uiState.navigationMode == MirrorNavigationMode.ThreeButton
+        if (!controlsVisible) hideKeyboard()
+    }
+
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller?.hide(WindowInsetsCompat.Type.systemBars())
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            viewModel.stop()
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
@@ -99,6 +119,7 @@ fun MirrorScreen(
                     containerHeight = maxHeight.value,
                     videoWidth = uiState.videoWidth,
                     videoHeight = uiState.videoHeight,
+                    scalePercent = uiState.scale.percent,
                 )
             AndroidView(
                 modifier = surfaceModifier,
@@ -142,28 +163,30 @@ fun MirrorScreen(
             )
         }
 
-        MirrorTopActions(
-            controlsVisible = controlsVisible,
-            onToggleControls = {
-                controlsVisible = !controlsVisible
-                if (!controlsVisible) hideKeyboard()
-            },
-            onToggleKeyboard = {
-                if (keyboardVisible) hideKeyboard()
-                else {
-                    controlsVisible = true
-                    keyboardVisible = true
-                }
-            },
-            onClose = onBackClick,
-        )
+        if (threeButtonNavigation) {
+            MirrorTopActions(
+                controlsVisible = controlsVisible,
+                onToggleControls = {
+                    controlsVisible = !controlsVisible
+                    if (!controlsVisible) hideKeyboard()
+                },
+                onToggleKeyboard = {
+                    if (keyboardVisible) hideKeyboard()
+                    else {
+                        controlsVisible = true
+                        keyboardVisible = true
+                    }
+                },
+                onClose = onBackClick,
+            )
+        }
 
         uiState.audioError?.let { error ->
             Text(error, modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp), color = Color.White)
         }
 
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = threeButtonNavigation && controlsVisible,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = fadeIn(tween(150)),
             exit = fadeOut(tween(100)),
@@ -196,17 +219,24 @@ private fun Modifier.mirrorSurface(
     containerHeight: Float,
     videoWidth: Int,
     videoHeight: Int,
+    scalePercent: Int,
 ): Modifier {
     if (containerWidth <= 0f || containerHeight <= 0f || videoWidth <= 0 || videoHeight <= 0) {
         return fillMaxSize()
     }
     val videoRatio = videoWidth.toFloat() / videoHeight.toFloat()
     val containerRatio = containerWidth / containerHeight
-    return if (containerRatio > videoRatio) {
-        fillMaxHeight().aspectRatio(videoRatio)
+    val fitWidth: Float
+    val fitHeight: Float
+    if (containerRatio > videoRatio) {
+        fitHeight = containerHeight
+        fitWidth = containerHeight * videoRatio
     } else {
-        fillMaxWidth().aspectRatio(videoRatio)
+        fitWidth = containerWidth
+        fitHeight = containerWidth / videoRatio
     }
+    val factor = scalePercent.coerceIn(50, 100) / 100f
+    return width((fitWidth * factor).dp).height((fitHeight * factor).dp)
 }
 
 @Composable

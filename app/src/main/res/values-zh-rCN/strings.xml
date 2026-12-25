@@ -40,6 +40,13 @@
     <string name="mirror_quality_smooth">流畅</string>
     <string name="mirror_quality_balanced">均衡</string>
     <string name="mirror_quality_high">高清</string>
+    <string name="mirror_navigation_gesture">全面屏手势</string>
+    <string name="mirror_navigation_three_button">三键导航</string>
+    <string name="mirror_scale_100">100%</string>
+    <string name="mirror_scale_90">90%</string>
+    <string name="mirror_scale_80">80%</string>
+    <string name="mirror_scale_70">70%</string>
+    <string name="mirror_scale_60">60%</string>
 
     <!-- Navigation / common -->
     <string name="nav_devices">设备</string>
@@ -62,6 +69,8 @@
     <string name="settings_scan_ranges_title">扫描网段</string>
     <string name="settings_scan_ranges_placeholder">例如 10.43.180.0/24</string>
     <string name="settings_mirror_quality_title">镜像画质</string>
+    <string name="settings_mirror_navigation_title">镜像导航方式</string>
+    <string name="settings_mirror_scale_title">镜像画面缩放</string>
     <string name="settings_theme_mode_title">主题模式</string>
     <string name="settings_diagnostics_title">诊断日志</string>
     <string name="settings_clear_recent_devices_title">清理最近设备</string>

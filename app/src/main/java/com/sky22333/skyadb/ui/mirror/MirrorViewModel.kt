@@ -10,6 +10,8 @@ import com.sky22333.skyadb.data.AppSettingsStore
 import com.sky22333.skyadb.i18n.appString
 import com.sky22333.skyadb.model.AdbOperationResult
 import com.sky22333.skyadb.model.OperationStatus
+import com.sky22333.skyadb.scrcpy.MirrorNavigationMode
+import com.sky22333.skyadb.scrcpy.MirrorScale
 import com.sky22333.skyadb.scrcpy.MirrorTouchEvent
 import com.sky22333.skyadb.scrcpy.ScrcpyRepository
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +32,8 @@ data class MirrorUiState(
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
     val audioError: String? = null,
+    val navigationMode: MirrorNavigationMode = MirrorNavigationMode.Gesture,
+    val scale: MirrorScale = MirrorScale.Percent80,
 )
 
 class MirrorViewModel(
@@ -50,6 +54,16 @@ class MirrorViewModel(
 
     init {
         controlScope.launch { processControlCommands() }
+        viewModelScope.launch {
+            settingsStore.settings.collect { settings ->
+                state.update { snapshot ->
+                    snapshot.copy(
+                        navigationMode = settings.mirrorNavigationMode,
+                        scale = settings.mirrorScale,
+                    )
+                }
+            }
+        }
     }
 
     fun onSurfaceCreated(surface: Surface) {
@@ -164,7 +178,11 @@ class MirrorViewModel(
         startJob?.cancel()
         started = false
         latestSurface = null
-        state.value = MirrorUiState()
+        val current = state.value
+        state.value = MirrorUiState(
+            navigationMode = current.navigationMode,
+            scale = current.scale,
+        )
         repository.requestStop()
     }
 

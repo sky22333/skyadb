@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.annotation.StringRes
 import com.sky22333.skyadb.R
+import com.sky22333.skyadb.scrcpy.MirrorNavigationMode
 import com.sky22333.skyadb.scrcpy.MirrorQualityPreset
+import com.sky22333.skyadb.scrcpy.MirrorScale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
@@ -22,6 +24,8 @@ data class AppSettings(
     val scanRanges: String = "",
     val themeMode: ThemeMode = ThemeMode.System,
     val mirrorQualityPreset: MirrorQualityPreset = MirrorQualityPreset.Balanced,
+    val mirrorNavigationMode: MirrorNavigationMode = MirrorNavigationMode.Gesture,
+    val mirrorScale: MirrorScale = MirrorScale.Percent80,
 )
 
 enum class ThemeMode(@param:StringRes val labelRes: Int) {
@@ -46,6 +50,8 @@ class AppSettingsStore(context: Context) {
                     it.name == preferences[Keys.ThemeMode]
                 } ?: ThemeMode.System,
                 mirrorQualityPreset = MirrorQualityPreset.fromName(preferences[Keys.MirrorQualityPreset]),
+                mirrorNavigationMode = MirrorNavigationMode.fromName(preferences[Keys.MirrorNavigationMode]),
+                mirrorScale = MirrorScale.fromName(preferences[Keys.MirrorScale]),
             )
         }
 
@@ -85,6 +91,18 @@ class AppSettingsStore(context: Context) {
         }
     }
 
+    suspend fun updateMirrorNavigationMode(mode: MirrorNavigationMode) {
+        dataStore.edit { preferences ->
+            preferences[Keys.MirrorNavigationMode] = mode.name
+        }
+    }
+
+    suspend fun updateMirrorScale(scale: MirrorScale) {
+        dataStore.edit { preferences ->
+            preferences[Keys.MirrorScale] = scale.name
+        }
+    }
+
     private object Keys {
         val DefaultPort = intPreferencesKey("default_port")
         val ConnectionTimeoutSeconds = intPreferencesKey("connection_timeout_seconds")
@@ -92,5 +110,7 @@ class AppSettingsStore(context: Context) {
         val ScanRanges = stringPreferencesKey("scan_ranges")
         val ThemeMode = stringPreferencesKey("theme_mode")
         val MirrorQualityPreset = stringPreferencesKey("mirror_quality_preset")
+        val MirrorNavigationMode = stringPreferencesKey("mirror_navigation_mode")
+        val MirrorScale = stringPreferencesKey("mirror_scale")
     }
 }
