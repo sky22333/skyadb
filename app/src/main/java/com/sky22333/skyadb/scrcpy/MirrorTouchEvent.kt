@@ -17,14 +17,21 @@ data class MirrorTouchEvent(
         get() = actionMasked == MotionEvent.ACTION_MOVE
 
     companion object {
-        fun from(event: MotionEvent, surfaceWidth: Int, surfaceHeight: Int, index: Int = event.actionIndex): MirrorTouchEvent? {
+        fun from(
+            event: MotionEvent,
+            surfaceWidth: Int,
+            surfaceHeight: Int,
+            index: Int = event.actionIndex,
+            offsetX: Float = 0f,
+            offsetY: Float = 0f,
+        ): MirrorTouchEvent? {
             if (ScrcpyProtocol.motionAction(event.actionMasked) == null) return null
             if (event.pointerCount == 0) return null
             val pointerIndex = index.coerceIn(0, event.pointerCount - 1)
             return MirrorTouchEvent(
                 actionMasked = event.actionMasked,
-                x = event.getX(pointerIndex),
-                y = event.getY(pointerIndex),
+                x = event.getX(pointerIndex) + offsetX,
+                y = event.getY(pointerIndex) + offsetY,
                 pressure = event.getPressure(pointerIndex),
                 pointerId = event.getPointerId(pointerIndex),
                 actionButton = event.actionButton,

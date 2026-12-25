@@ -151,16 +151,22 @@ class MirrorViewModel(
         }
     }
 
-    fun sendTouch(event: MotionEvent, width: Int, height: Int) {
+    fun sendTouch(
+        event: MotionEvent,
+        width: Int,
+        height: Int,
+        offsetX: Float = 0f,
+        offsetY: Float = 0f,
+    ) {
         if (
             event.actionMasked == MotionEvent.ACTION_MOVE ||
                 event.actionMasked == MotionEvent.ACTION_CANCEL
         ) {
             for (index in 0 until event.pointerCount) {
-                MirrorTouchEvent.from(event, width, height, index)?.let { enqueueTouch(it) }
+                MirrorTouchEvent.from(event, width, height, index, offsetX, offsetY)?.let { enqueueTouch(it) }
             }
         } else {
-            val touch = MirrorTouchEvent.from(event, width, height) ?: return
+            val touch = MirrorTouchEvent.from(event, width, height, offsetX = offsetX, offsetY = offsetY) ?: return
             enqueueTouch(touch)
         }
     }
