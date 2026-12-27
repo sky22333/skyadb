@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
 
 data class MirrorUiState(
     val status: OperationStatus = OperationStatus.Idle,
@@ -57,6 +58,8 @@ class MirrorViewModel(
     private val reconnectLock = Any()
     private var reconnectJob: Job? = null
     private var reconnectAttempts = 0
+    /** 每次 start 递增，忽略旧会话迟到的音视频回调，避免污染新会话状态。 */
+    private val sessionEpoch = AtomicLong()
 
     init {
         controlScope.launch { processControlCommands() }
@@ -100,12 +103,16 @@ class MirrorViewModel(
     private fun start(surface: Surface) {
         if (started) return
         started = true
+        val epoch = sessionEpoch.incrementAndGet()
         state.update { snapshot ->
-            snapshot.copy(status = OperationStatus.Running(appString(R.string.mirror_starting)))
+            snapshot.copy(
+                status = OperationStatus.Running(appString(R.string.mirror_starting)),
+                audioError = null,
+            )
         }
         startJob = viewModelScope.launch {
             val qualityPreset = settingsStore.settings.first().mirrorQualityPreset
-            if (!started) return@launch
+            if (!started || epoch != sessionEpoch.get()) return@launch
             val launchSurface = latestSurface?.takeIf { it.isValid } ?: surface
             if (!launchSurface.isValid) {
                 started = false
@@ -126,11 +133,13 @@ class MirrorViewModel(
                         surface = launchSurface,
                         qualityPreset = qualityPreset,
                         onVideoSize = { width, height ->
+                            if (epoch != sessionEpoch.get()) return@onVideoSize
                             state.update { snapshot ->
                                 snapshot.copy(videoWidth = width, videoHeight = height)
                             }
                         },
                         onStreamError = { error ->
+                            if (epoch != sessionEpoch.get()) return@onStreamError
                             started = false
                             state.update { snapshot ->
                                 snapshot.copy(
@@ -146,10 +155,14 @@ class MirrorViewModel(
                             // 回前台时段内断连，走限次退避重连；后台不重连，等 setForeground(true) 触发。
                             scheduleReconnect()
                         },
-                        onAudioError = { state.update { it.copy(audioError = appString(R.string.scrcpy_audio_stream_error)) } },
+                        onAudioError = {
+                            if (epoch != sessionEpoch.get()) return@onAudioError
+                            state.update { it.copy(audioError = appString(R.string.scrcpy_audio_stream_error)) }
+                        },
                     )
             ) {
                 is AdbOperationResult.Success -> {
+                    if (epoch != sessionEpoch.get()) return@launch
                     hasConnected = true
                     reconnectAttempts = 0
                     latestSurface?.takeIf { it.isValid }?.let { repository.setSurface(it) }
@@ -160,6 +173,7 @@ class MirrorViewModel(
                     }
                 }
                 is AdbOperationResult.Failure -> {
+                    if (epoch != sessionEpoch.get()) return@launch
                     started = false
                     state.update { snapshot ->
                         snapshot.copy(
@@ -225,6 +239,7 @@ class MirrorViewModel(
     }
 
     fun stop() {
+        sessionEpoch.incrementAndGet()
         reconnectJob?.cancel()
         reconnectAttempts = 0
         hasConnected = false
@@ -240,6 +255,7 @@ class MirrorViewModel(
     }
 
     override fun onCleared() {
+        sessionEpoch.incrementAndGet()
         reconnectJob?.cancel()
         reconnectAttempts = 0
         hasConnected = false
