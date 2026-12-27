@@ -133,31 +133,34 @@ class MirrorViewModel(
                         surface = launchSurface,
                         qualityPreset = qualityPreset,
                         onVideoSize = { width, height ->
-                            if (epoch != sessionEpoch.get()) return@onVideoSize
-                            state.update { snapshot ->
-                                snapshot.copy(videoWidth = width, videoHeight = height)
+                            if (epoch == sessionEpoch.get()) {
+                                state.update { snapshot ->
+                                    snapshot.copy(videoWidth = width, videoHeight = height)
+                                }
                             }
                         },
                         onStreamError = { error ->
-                            if (epoch != sessionEpoch.get()) return@onStreamError
-                            started = false
-                            state.update { snapshot ->
-                                snapshot.copy(
-                                    status =
-                                        OperationStatus.Failed(
-                                            text = appString(R.string.mirror_disconnected),
-                                            suggestion =
-                                                error.message
-                                                    ?: appString(R.string.mirror_reenter_hint),
-                                        )
-                                )
+                            if (epoch == sessionEpoch.get()) {
+                                started = false
+                                state.update { snapshot ->
+                                    snapshot.copy(
+                                        status =
+                                            OperationStatus.Failed(
+                                                text = appString(R.string.mirror_disconnected),
+                                                suggestion =
+                                                    error.message
+                                                        ?: appString(R.string.mirror_reenter_hint),
+                                            )
+                                    )
+                                }
+                                // 回前台时段内断连，走限次退避重连；后台不重连，等 setForeground(true) 触发。
+                                scheduleReconnect()
                             }
-                            // 回前台时段内断连，走限次退避重连；后台不重连，等 setForeground(true) 触发。
-                            scheduleReconnect()
                         },
                         onAudioError = {
-                            if (epoch != sessionEpoch.get()) return@onAudioError
-                            state.update { it.copy(audioError = appString(R.string.scrcpy_audio_stream_error)) }
+                            if (epoch == sessionEpoch.get()) {
+                                state.update { it.copy(audioError = appString(R.string.scrcpy_audio_stream_error)) }
+                            }
                         },
                     )
             ) {
