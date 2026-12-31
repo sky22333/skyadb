@@ -1,6 +1,7 @@
 package com.sky22333.skyadb.scrcpy
 
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.flyfishxu.kadb.stream.AdbStream
 
 class ScrcpyControlClient(
@@ -25,14 +26,15 @@ class ScrcpyControlClient(
         val width = videoWidth
         val height = videoHeight
         val action = ScrcpyProtocol.motionAction(event.actionMasked) ?: return
-        val point = MirrorCoordinateMapper.map(
+        val point = MirrorCoordinateMapper.mapClamped(
             x = event.x,
             y = event.y,
             surfaceWidth = event.surfaceWidth,
             surfaceHeight = event.surfaceHeight,
             videoWidth = width,
             videoHeight = height,
-        ) ?: return
+        )
+        if (point == null) return
 
         val pointerId = event.pointerId.toLong()
         send(

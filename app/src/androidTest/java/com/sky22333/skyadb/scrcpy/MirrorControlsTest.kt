@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.sky22333.skyadb.AppServices
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.i18n.appString
@@ -27,6 +28,7 @@ class MirrorControlsTest {
 
     @Test
     fun keyboardCanBeShownAndClosedIndependently() = runBlocking {
+        AppServices.settingsStore.updateMirrorNavigationMode(MirrorNavigationMode.ThreeButton)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         ParcelFileDescriptor.AutoCloseInputStream(
                 instrumentation.uiAutomation.executeShellCommand(
@@ -67,6 +69,43 @@ class MirrorControlsTest {
             compose.onNodeWithContentDescription(appString(R.string.mirror_recent_tasks_desc)).assertDoesNotExist()
             compose.onNodeWithContentDescription(appString(R.string.mirror_show_controls_desc)).performClick()
             compose.onNodeWithContentDescription(appString(R.string.mirror_recent_tasks_desc)).assertExists()
+            Unit
+        } finally {
+            instrumentation.runOnMainSync { resumed.finish() }
+        }
+    }
+
+    @Test
+    fun gestureModeHidesControlsByDefault() = runBlocking {
+        AppServices.settingsStore.updateMirrorNavigationMode(MirrorNavigationMode.Gesture)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        ParcelFileDescriptor.AutoCloseInputStream(
+                instrumentation.uiAutomation.executeShellCommand(
+                    "am start -n com.sky22333.skyadb/.MainActivity"
+                )
+            )
+            .use { it.readBytes() }
+        var activity: MainActivity? = null
+        withTimeout(10_000) {
+            while (activity == null) {
+                instrumentation.runOnMainSync {
+                    activity =
+                        ActivityLifecycleMonitorRegistry.getInstance()
+                            .getActivitiesInStage(Stage.RESUMED)
+                            .filterIsInstance<MainActivity>()
+                            .firstOrNull()
+                }
+                if (activity == null) delay(50)
+            }
+        }
+        val resumed = requireNotNull(activity)
+        instrumentation.runOnMainSync {
+            resumed.setContent { AdbManagerTheme { MirrorScreen(onBackClick = {}) } }
+        }
+        try {
+            compose.onNodeWithContentDescription(appString(R.string.mirror_toggle_keyboard)).assertDoesNotExist()
+            compose.onNodeWithContentDescription(appString(R.string.mirror_recent_tasks_desc)).assertDoesNotExist()
+            compose.onNodeWithContentDescription(appString(R.string.mirror_close_desc)).assertDoesNotExist()
             Unit
         } finally {
             instrumentation.runOnMainSync { resumed.finish() }
