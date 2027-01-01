@@ -1,10 +1,10 @@
-name: Android 正式版发布
+name: Android 预发布
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "正式版本标签，例如 v1.0.0。"
+        description: "预发布版本标签，例如 v1.0.0。"
         required: true
         default: "v1.0.0"
 
@@ -16,14 +16,15 @@ env:
 
 jobs:
   build:
-    name: 构建并发布正式版
+    name: 构建并发布预发布版
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
     steps:
-      - name: 拉取代码
+      - name: 拉取 dev 分支
         uses: actions/checkout@v7
         with:
+          ref: dev
           fetch-depth: 0
 
       - name: 配置 JDK
@@ -79,7 +80,7 @@ jobs:
           set -euo pipefail
           RELEASE_TAG="$(echo "${VERSION_NAME}" | xargs)"
           if [[ ! "${RELEASE_TAG}" =~ ^v ]]; then
-            echo "正式版本标签必须以 v 开头，例如 v1.0.0。" >&2
+            echo "版本标签必须以 v 开头，例如 v1.0.0。" >&2
             exit 1
           fi
           VERSION_NAME="${RELEASE_TAG#v}"
@@ -92,7 +93,7 @@ jobs:
           export VERSION_NAME VERSION_CODE
           ./gradlew --no-daemon assembleRelease
 
-      - name: 发布正式版 APK 到 GitHub Releases
+      - name: 发布预发布 APK 到 GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG_INPUT: ${{ inputs.tag }}
@@ -114,21 +115,24 @@ jobs:
           fi
           CHANGELOG="$(git log "${RANGE}" --no-merges --pretty=format:'%s%x09%h' | awk -F '\t' '!seen[$1]++ { printf "- %s (%s)\n", $1, $2 }' || true)"
           if [[ -z "${CHANGELOG}" ]]; then
-            CHANGELOG="- 本次正式版未检测到新的提交记录。"
+            CHANGELOG="- 本次预发布未检测到新的提交记录。"
           fi
           RELEASE_NOTES="$(mktemp)"
           {
-            echo "## 正式版更新记录"
+            echo "## 预发布更新记录"
             echo
             echo "${CHANGELOG}"
           } > "${RELEASE_NOTES}"
           if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
             gh release edit "${RELEASE_TAG}" \
               --title "${RELEASE_TITLE}" \
-              --notes-file "${RELEASE_NOTES}"
+              --notes-file "${RELEASE_NOTES}" \
+              --prerelease
             gh release upload "${RELEASE_TAG}" "${APK_PATH}" --clobber
           else
             gh release create "${RELEASE_TAG}" "${APK_PATH}" \
+              --target dev \
               --title "${RELEASE_TITLE}" \
-              --notes-file "${RELEASE_NOTES}"
+              --notes-file "${RELEASE_NOTES}" \
+              --prerelease
           fi
