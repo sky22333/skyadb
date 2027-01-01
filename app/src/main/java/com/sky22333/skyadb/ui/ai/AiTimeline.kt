@@ -89,7 +89,7 @@ internal fun smoothStreamingText(id: String, text: String, streaming: Boolean): 
                 previousFrame = 0L
                 progress = 0f
             }
-            delay(50)
+            delay(66)
         }
     }
     return if (streaming) shown else text

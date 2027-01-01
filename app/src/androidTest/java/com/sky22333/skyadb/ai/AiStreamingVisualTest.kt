@@ -7,9 +7,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.ui.ai.AiScreen
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
@@ -58,11 +59,36 @@ class AiStreamingVisualTest {
         val inst = InstrumentationRegistry.getInstrumentation()
         fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(command)).bufferedReader().use { it.readText() }
         try {
+            // Launch through the shell instead of ActivityScenario: MIUI/HyperOS blocks
+            // instrumentation-initiated background activity starts and leaves scenario launch
+            // waiting forever, while an explicit shell launch resumes normally.
+            shell("am start -n com.sky22333.skyadb/.MainActivity")
+            var activity: MainActivity? = null
+            withTimeout(10_000) {
+                while (activity == null) {
+                    inst.runOnMainSync {
+                        activity = ActivityLifecycleMonitorRegistry.getInstance()
+                            .getActivitiesInStage(Stage.RESUMED)
+                            .filterIsInstance<MainActivity>()
+                            .firstOrNull()
+                    }
+                    if (activity == null) delay(50)
+                }
+            }
+            val resumed = requireNotNull(activity)
             var listState: LazyListState? = null
-            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                scenario.onActivity { it.setContent { AdbManagerTheme { Box(Modifier.navigationBarsPadding()) {
-                    val current = rememberLazyListState(); listState = current; AiScreen(vm, listState = current)
-                } } } }
+            inst.runOnMainSync {
+                resumed.setContent {
+                    AdbManagerTheme {
+                        Box(Modifier.navigationBarsPadding()) {
+                            val current = rememberLazyListState()
+                            listState = current
+                            AiScreen(vm, listState = current)
+                        }
+                    }
+                }
+            }
+            try {
                 shell("dumpsys gfxinfo ${inst.targetContext.packageName} reset")
                 assertTrue(vm.send("stream test"))
                 withTimeout(10000) { vm.uiState.first { it.phase == AiRunPhase.Answering } }
@@ -79,9 +105,13 @@ class AiStreamingVisualTest {
                 assertEquals(chunk.repeat(80) + table, result.messages.last { it.role == "assistant" }.text)
                 fun containsTable(view: android.view.View): Boolean =
                     view.javaClass.simpleName == "TableContainerView" || (view is android.view.ViewGroup && (0 until view.childCount).any { containsTable(view.getChildAt(it)) })
-                scenario.onActivity { assertTrue("Streaming response should render a table", containsTable(it.window.decorView)) }
+                inst.runOnMainSync {
+                    assertTrue("Streaming response should render a table", containsTable(resumed.window.decorView))
+                }
                 val dir = File(inst.targetContext.getExternalFilesDir(null), "ai-visual-review").apply { mkdirs() }
                 File(dir, "stream-gfxinfo.txt").writeText(shell("dumpsys gfxinfo ${inst.targetContext.packageName} framestats"))
+            } finally {
+                inst.runOnMainSync { resumed.finish() }
             }
         } finally { vm.stop(); server.close(); worker.join(2000) }
     }

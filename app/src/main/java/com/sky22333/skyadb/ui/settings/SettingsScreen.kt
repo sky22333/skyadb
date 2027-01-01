@@ -1,66 +1,53 @@
 package com.sky22333.skyadb.ui.settings
 
-import com.sky22333.skyadb.ui.components.PopupAnchor
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Translate
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.icon.extended.Theme
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Forward
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.Tune
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.KeyboardOptions
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.sky22333.skyadb.ui.components.TextField
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar as TopAppBar
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.sky22333.skyadb.R
 import com.sky22333.skyadb.data.ThemeMode
+import com.sky22333.skyadb.discovery.ScanRangeParser
 import com.sky22333.skyadb.i18n.AppLanguage
 import com.sky22333.skyadb.scrcpy.MirrorQualityPreset
+import com.sky22333.skyadb.ui.components.AppGroup
+import com.sky22333.skyadb.ui.components.AppListPage
+import com.sky22333.skyadb.ui.components.AppSymbols
+import com.sky22333.skyadb.ui.components.rememberDialogMounted
+import com.sky22333.skyadb.ui.components.GlassInputField
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
-import com.sky22333.skyadb.ui.theme.AppDimens
-import com.sky22333.skyadb.R
-import com.sky22333.skyadb.discovery.ScanRangeParser
+import com.sky22333.skyadb.ui.theme.LocalPageBackdrop
 import com.sky22333.skyadb.validation.NetworkInputValidator
-import com.sky22333.skyadb.ui.components.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.window.WindowDialog
-import androidx.compose.foundation.layout.Row
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SettingsScreen(
@@ -101,134 +88,122 @@ private fun SettingsContent(
 ) {
     val uriHandler = LocalUriHandler.current
     val configuration = LocalConfiguration.current
+    val backdrop = LocalPageBackdrop.current
     var language by remember(configuration) { mutableStateOf(AppLanguage.current()) }
     var editing by rememberSaveable { mutableStateOf<SettingField?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(title = stringResource(R.string.settings_title), color = MiuixTheme.colorScheme.background)
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = AppDimens.ScreenPadding,
-                top = AppDimens.ScreenPadding,
-                end = AppDimens.ScreenPadding,
-                bottom = AppDimens.ScreenPadding + bottomPadding,
-            ),
-        ) {
-            items(SettingField.entries.size) { index ->
-                val field = SettingField.entries[index]
-                ArrowPreference(
-                    modifier = Modifier.clip(RoundedCornerShape(AppDimens.ControlRadius)),
-                    title = stringResource(field.titleRes),
-                    startAction = { PreferenceIcon(field.icon) },
-                    endActions = {
-                        Text(
-                            text = field.displayValue(uiState),
-                            modifier = Modifier.widthIn(max = 140.dp),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+    AppListPage(
+        title = stringResource(R.string.settings_title),
+        bottomPadding = bottomPadding,
+    ) {
+        item(key = "connection") {
+            AppGroup(title = stringResource(R.string.settings_group_connection)) {
+                ConnectionFields.forEach { field ->
+                    ArrowPreference(
+                        title = stringResource(field.titleRes),
+                        startAction = { PreferenceIcon(field.icon) },
+                        endActions = {
+                            Text(
+                                text = field.displayValue(uiState),
+                                modifier = Modifier.widthIn(max = 140.dp),
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        onClick = { editing = field },
+                    )
+                }
+            }
+        }
+        item(key = "appearance") {
+            AppGroup(title = stringResource(R.string.settings_group_appearance)) {
+                GlassDropdownPreference(
+                    title = stringResource(R.string.settings_theme_mode_title),
+                    items = ThemeMode.entries.map { stringResource(it.labelRes) },
+                    selectedIndex = ThemeMode.entries.indexOf(uiState.themeMode),
+                    onSelectedIndexChange = { onThemeModeSelected(ThemeMode.entries[it]) },
+                    startAction = { PreferenceIcon(AppSymbols.Theme) },
+                    backdrop = backdrop,
+                )
+                GlassDropdownPreference(
+                    title = stringResource(R.string.settings_mirror_quality_title),
+                    items = MirrorQualityPreset.entries.map { stringResource(it.labelRes) },
+                    selectedIndex = MirrorQualityPreset.entries.indexOf(uiState.mirrorQualityPreset),
+                    onSelectedIndexChange = { onMirrorQualityPresetSelected(MirrorQualityPreset.entries[it]) },
+                    startAction = { PreferenceIcon(AppSymbols.Tune) },
+                    backdrop = backdrop,
+                )
+                GlassDropdownPreference(
+                    title = stringResource(R.string.settings_language),
+                    items = AppLanguage.entries.map { stringResource(it.labelRes) },
+                    selectedIndex = AppLanguage.entries.indexOf(language),
+                    onSelectedIndexChange = {
+                        language = AppLanguage.entries[it]
+                        onLanguageSelected(language)
                     },
-                    insideMargin = PaddingValues(0.dp),
-                    onClick = { editing = field },
+                    startAction = { PreferenceIcon(AppSymbols.Translate) },
+                    backdrop = backdrop,
                 )
             }
-
-            item {
-                PopupAnchor {
-                    OverlayDropdownPreference(
-                        modifier = Modifier.clip(RoundedCornerShape(AppDimens.ControlRadius)),
-                        title = stringResource(R.string.settings_mirror_quality_title),
-                        items = MirrorQualityPreset.entries.map { stringResource(it.labelRes) },
-                        selectedIndex = MirrorQualityPreset.entries.indexOf(uiState.mirrorQualityPreset),
-                        onSelectedIndexChange = { onMirrorQualityPresetSelected(MirrorQualityPreset.entries[it]) },
-                        startAction = { PreferenceIcon(MiuixIcons.Tune) },
-                        insideMargin = PaddingValues(0.dp),
-                    )
-                }
-            }
-
-            item {
-                PopupAnchor {
-                    OverlayDropdownPreference(
-                        modifier = Modifier.clip(RoundedCornerShape(AppDimens.ControlRadius)),
-                        title = stringResource(R.string.settings_theme_mode_title),
-                        items = ThemeMode.entries.map { stringResource(it.labelRes) },
-                        selectedIndex = ThemeMode.entries.indexOf(uiState.themeMode),
-                        onSelectedIndexChange = { onThemeModeSelected(ThemeMode.entries[it]) },
-                        startAction = { PreferenceIcon(MiuixIcons.Theme) },
-                        insideMargin = PaddingValues(0.dp),
-                    )
-                }
-            }
-
-            item {
-                PopupAnchor {
-                    OverlayDropdownPreference(
-                        modifier = Modifier.clip(RoundedCornerShape(AppDimens.ControlRadius)),
-                        title = stringResource(R.string.settings_language),
-                        items = AppLanguage.entries.map { stringResource(it.labelRes) },
-                        selectedIndex = AppLanguage.entries.indexOf(language),
-                        onSelectedIndexChange = { language = AppLanguage.entries[it]; onLanguageSelected(language) },
-                        startAction = { PreferenceIcon(MiuixIcons.Translate) },
-                        insideMargin = PaddingValues(0.dp),
-                    )
-                }
-            }
-
-            item {
+        }
+        item(key = "more") {
+            AppGroup(title = stringResource(R.string.settings_group_more)) {
                 ArrowPreference(
-                    modifier = Modifier.clip(RoundedCornerShape(AppDimens.ControlRadius)),
                     title = stringResource(R.string.settings_diagnostics_title),
-                    startAction = { PreferenceIcon(MiuixIcons.Report) },
-                    insideMargin = PaddingValues(0.dp),
+                    startAction = { PreferenceIcon(AppSymbols.Report) },
                     onClick = onDiagnosticsClick,
                 )
                 ArrowPreference(
-                    modifier = Modifier.clip(RoundedCornerShape(AppDimens.ControlRadius)),
                     title = stringResource(R.string.settings_clear_recent_devices_title),
-                    startAction = { PreferenceIcon(MiuixIcons.Clear) },
-                    insideMargin = PaddingValues(0.dp),
+                    startAction = { PreferenceIcon(AppSymbols.Clear) },
                     onClick = onClearRecentDevicesClicked,
                 )
-            }
-
-            item {
                 ArrowPreference(
-                    modifier = Modifier.clip(RoundedCornerShape(AppDimens.ControlRadius)),
                     title = stringResource(R.string.settings_project_url_title),
-                    startAction = { PreferenceIcon(MiuixIcons.Forward) },
-                    insideMargin = PaddingValues(0.dp),
+                    startAction = { PreferenceIcon(AppSymbols.Forward) },
                     onClick = { uriHandler.openUri(ProjectUrl) },
                 )
             }
         }
     }
-    editing?.let { field ->
-        SettingEditor(
-            field = field,
-            initialValue = field.value(uiState),
-            onDismiss = { editing = null },
-            onSave = { value ->
-                when (field) {
-                    SettingField.Port -> onDefaultPortChanged(value)
-                    SettingField.ConnectionTimeout -> onConnectionTimeoutChanged(value)
-                    SettingField.CommandTimeout -> onCommandTimeoutChanged(value)
-                    SettingField.ScanRanges -> onScanRangesChanged(value)
-                }
-                editing = null
-            },
-        )
+    val editorDialog = rememberDialogMounted(editing)
+    if (editorDialog.mounted) {
+        val field = editing ?: editorDialog.last
+        if (field != null) {
+            SettingEditor(
+                show = editing != null,
+                field = field,
+                initialValue = field.value(uiState),
+                onDismiss = { editing = null },
+                onDismissFinished = editorDialog::finish,
+                onSave = { value ->
+                    when (field) {
+                        SettingField.Port -> onDefaultPortChanged(value)
+                        SettingField.ConnectionTimeout -> onConnectionTimeoutChanged(value)
+                        SettingField.CommandTimeout -> onCommandTimeoutChanged(value)
+                        SettingField.ScanRanges -> onScanRangesChanged(value)
+                    }
+                    editing = null
+                },
+            )
+        }
     }
 }
 
+/** Connection group rows, listed explicitly so reordering the enum cannot drop fields. */
+private val ConnectionFields = listOf(
+    SettingField.Port,
+    SettingField.ConnectionTimeout,
+    SettingField.CommandTimeout,
+    SettingField.ScanRanges,
+)
+
 private enum class SettingField(val titleRes: Int, val icon: ImageVector) {
-    Port(R.string.settings_default_port_title, MiuixIcons.Link),
-    ConnectionTimeout(R.string.settings_connection_timeout_title, MiuixIcons.Timer),
-    CommandTimeout(R.string.settings_command_timeout_title, MiuixIcons.Timer),
-    ScanRanges(R.string.settings_scan_ranges_title, MiuixIcons.Search);
+    Port(R.string.settings_default_port_title, AppSymbols.Link),
+    ConnectionTimeout(R.string.settings_connection_timeout_title, AppSymbols.Timer),
+    CommandTimeout(R.string.settings_command_timeout_title, AppSymbols.Timer),
+    ScanRanges(R.string.settings_scan_ranges_title, AppSymbols.Search);
 
     fun value(state: SettingsUiState): String = when (this) {
         Port -> state.defaultPort
@@ -245,7 +220,14 @@ private enum class SettingField(val titleRes: Int, val icon: ImageVector) {
 }
 
 @Composable
-private fun SettingEditor(field: SettingField, initialValue: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+private fun SettingEditor(
+    show: Boolean,
+    field: SettingField,
+    initialValue: String,
+    onDismiss: () -> Unit,
+    onDismissFinished: () -> Unit,
+    onSave: (String) -> Unit,
+) {
     val context = LocalContext.current
     var draft by rememberSaveable(field) { mutableStateOf(initialValue) }
     val error = when (field) {
@@ -257,9 +239,15 @@ private fun SettingEditor(field: SettingField, initialValue: String, onDismiss: 
         }
         SettingField.ScanRanges -> ScanRangeParser.validationError(draft)?.resolve(context)
     }
-    WindowDialog(show = true, onDismissRequest = onDismiss, title = stringResource(field.titleRes)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextField(
+    GlassDialog(
+        show = show,
+        onDismissRequest = onDismiss,
+        onDismissFinished = onDismissFinished,
+        backdrop = LocalPageBackdrop.current,
+        title = stringResource(field.titleRes),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            GlassInputField(
                 modifier = Modifier.fillMaxWidth(),
                 value = draft,
                 onValueChange = { value ->
@@ -269,18 +257,39 @@ private fun SettingEditor(field: SettingField, initialValue: String, onDismiss: 
                         SettingField.ScanRanges -> value.lineSequence().joinToString("\n") { it.trim().take(32) }
                     }
                 },
-                label = if (field == SettingField.ScanRanges) stringResource(R.string.settings_scan_ranges_placeholder) else "",
-                useLabelAsPlaceholder = true,
+                label = if (field == SettingField.ScanRanges) {
+                    stringResource(R.string.settings_scan_ranges_placeholder)
+                } else {
+                    stringResource(field.titleRes)
+                },
                 singleLine = field != SettingField.ScanRanges,
                 minLines = 1,
                 maxLines = if (field == SettingField.ScanRanges) 4 else 1,
-                keyboardOptions = KeyboardOptions(keyboardType = if (field == SettingField.ScanRanges) KeyboardType.Text else KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (field == SettingField.ScanRanges) KeyboardType.Text else KeyboardType.Number,
+                ),
             )
-            error?.let { Text(it, color = MiuixTheme.colorScheme.error, style = MiuixTheme.textStyles.footnote1) }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_cancel)) }
-                Button(onClick = { onSave(draft) }, enabled = error == null, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColorsPrimary()) {
-                    Text(stringResource(R.string.action_confirm))
+            if (error != null) {
+                Text(error, color = MiuixTheme.colorScheme.error, style = MiuixTheme.textStyles.footnote1)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                GlassDialogButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.action_cancel), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = { onSave(draft) },
+                    enabled = error == null,
+                    role = GlassDialogButtonRole.Primary,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_confirm),
+                        style = MiuixTheme.textStyles.button,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         }
@@ -289,7 +298,12 @@ private fun SettingEditor(field: SettingField, initialValue: String, onDismiss: 
 
 @Composable
 private fun PreferenceIcon(icon: ImageVector) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.size(24.dp),
+        tint = MiuixTheme.colorScheme.primary,
+    )
 }
 
 private const val ProjectUrl = "https://github.com/sky22333/skyadb"
@@ -297,7 +311,7 @@ private const val ProjectUrl = "https://github.com/sky22333/skyadb"
 @Preview(name = "设置页", showBackground = true, widthDp = 390)
 @Composable
 private fun SettingsContentPreview() {
-    AdbManagerTheme() {
+    AdbManagerTheme {
         SettingsContent(
             uiState = SettingsUiState(),
             onDefaultPortChanged = {},

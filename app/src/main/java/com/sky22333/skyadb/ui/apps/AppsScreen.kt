@@ -1,67 +1,65 @@
 package com.sky22333.skyadb.ui.apps
 
-
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Play
-import top.yukonga.miuix.kmp.icon.extended.Refresh
+import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.sky22333.skyadb.ui.components.Button
-import com.sky22333.skyadb.ui.components.FlatTabRow
-import top.yukonga.miuix.kmp.basic.DropdownEntry
-import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.window.WindowDialog
-import com.sky22333.skyadb.ui.components.TextField
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar as TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import android.graphics.Bitmap
-import top.yukonga.miuix.kmp.icon.extended.GridView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.model.AppInfo
 import com.sky22333.skyadb.model.OperationStatus
+import com.sky22333.skyadb.ui.components.AppCard
+import com.sky22333.skyadb.ui.components.AppDialog
+import com.sky22333.skyadb.ui.components.AppListPage
+import com.sky22333.skyadb.ui.components.AppSymbols
+import com.sky22333.skyadb.ui.components.CardSegment
+import com.sky22333.skyadb.ui.components.TopBarAction
 import com.sky22333.skyadb.ui.components.EmptyState
+import com.sky22333.skyadb.ui.components.FlatTabRow
+import com.sky22333.skyadb.ui.components.OperationStatusView
 import com.sky22333.skyadb.ui.components.SectionHeader
+import com.sky22333.skyadb.ui.components.TextField
+import com.sky22333.skyadb.ui.components.rememberDialogMounted
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import com.sky22333.skyadb.ui.theme.AppDimens
+import com.sky22333.skyadb.ui.theme.LocalPageBackdrop
+import top.yukonga.miuix.kmp.basic.DropdownEntry
+import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AppsScreen(
@@ -122,78 +120,107 @@ internal fun AppsContent(
     onConfirmPendingAction: () -> Unit,
 ) {
     val filteredApps = remember(uiState.apps, uiState.filter, uiState.query) { uiState.filteredApps }
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = stringResource(R.string.apps_title),
-            navigationIcon = {
-                IconButton(onClick = onBackClick) {
-                    Icon(imageVector = MiuixIcons.Back, contentDescription = stringResource(R.string.action_back))
-                }
-            },
-            actions = {
-                IconButton(onClick = onRefreshClick) {
-                    Icon(imageVector = MiuixIcons.Refresh, contentDescription = stringResource(R.string.apps_refresh_list_desc))
-                }
-            },
-        )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = AppDimens.ScreenPadding,
-                top = AppDimens.ScreenPadding,
-                end = AppDimens.ScreenPadding,
-                bottom = AppDimens.ScreenPadding + bottomPadding,
-            ),
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(AppDimens.CompactGap)) {
-                    TextField(
-                        value = uiState.query,
-                        onValueChange = onQueryChanged,
-                        modifier = Modifier.fillMaxWidth(),
-                        label = stringResource(R.string.apps_search_label),
-                        singleLine = true,
-                    )
-                    AppFilterRow(
-                        selected = uiState.filter,
-                        apps = uiState.apps,
-                        onFilterChanged = onFilterChanged,
-                    )
-                    if (uiState.operationStatus !is OperationStatus.Idle) {
-                        AppsStatusMessage(status = uiState.operationStatus)
-                    }
-                    SectionHeader(
-                        title = stringResource(R.string.apps_list_title),
-                        description = stringResource(R.string.apps_list_desc_format, filteredApps.size),
-                    )
-                }
+    // The glass icon menu renders in place, so it must live in a full-page BoxScope rather than
+    // next to the row button; keep the last anchor and app mounted so closing can animate out.
+    var menuApp by remember { mutableStateOf<AppInfo?>(null) }
+    var menuAnchor by remember { mutableStateOf<GlassPopupAnchor?>(null) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+    AppListPage(
+        title = stringResource(R.string.apps_title),
+        onBack = onBackClick,
+        bottomPadding = bottomPadding,
+        actions = {
+            TopBarAction(icon = AppSymbols.Refresh, contentDescription = stringResource(R.string.apps_refresh_list_desc), onClick = onRefreshClick)
+        },
+    ) {
+        item(key = "filters") {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TextField(
+                    value = uiState.query,
+                    onValueChange = onQueryChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.apps_search_label),
+                    singleLine = true,
+                )
+                AppFilterRow(
+                    selected = uiState.filter,
+                    apps = uiState.apps,
+                    onFilterChanged = onFilterChanged,
+                )
+                OperationStatusView(status = uiState.operationStatus)
             }
-            if (!uiState.loading && filteredApps.isEmpty()) {
-                item {
+        }
+        item(key = "header") {
+            SectionHeader(
+                title = stringResource(R.string.apps_list_title),
+                description = stringResource(R.string.apps_list_desc_format, filteredApps.size),
+            )
+        }
+        if (!uiState.loading && filteredApps.isEmpty()) {
+            item(key = "empty") {
+                AppCard {
                     EmptyState(
                         title = stringResource(R.string.apps_empty_title),
                         message = stringResource(R.string.apps_empty_message),
                     )
                 }
-            } else {
-                items(
-                    items = filteredApps,
-                    key = { it.packageName },
-                ) { app ->
-                    AppItemRow(
-                        app = app,
-                        iconRevision = uiState.iconRevision,
-                        loadIcon = loadIcon,
-                        onLaunchClick = onLaunchClick,
-                        onStopClick = onStopClick,
-                        onSetEnabledClick = onSetEnabledClick,
-                        onExportClick = onExportClick,
-                        onUninstallClick = onUninstallClick,
-                    )
+            }
+        } else {
+            filteredApps.forEachIndexed { index, app ->
+                item(key = app.packageName, contentType = "app") {
+                    CardSegment(
+                        isFirst = index == 0,
+                        isLast = index == filteredApps.lastIndex,
+                    ) {
+                        AppItemRow(
+                            app = app,
+                            iconRevision = uiState.iconRevision,
+                            loadIcon = loadIcon,
+                            onLaunchClick = onLaunchClick,
+                            onStopClick = onStopClick,
+                            onSetEnabledClick = onSetEnabledClick,
+                            onExportClick = onExportClick,
+                            onUninstallClick = onUninstallClick,
+                            onMenuClick = { app, anchor ->
+                                menuApp = app
+                                menuAnchor = anchor
+                                menuExpanded = true
+                            },
+                        )
+                    }
                 }
             }
         }
+    }
+    val activeAnchor = menuAnchor
+    val activeApp = menuApp
+    if (activeAnchor != null && activeApp != null) {
+        GlassIconDropdownMenu(
+            show = menuExpanded,
+            onDismissRequest = { menuExpanded = false },
+            anchor = activeAnchor,
+            anchorContent = {
+                Icon(
+                    imageVector = AppSymbols.More,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+            },
+            entry = appActionEntry(
+                app = activeApp,
+                onLaunchClick = onLaunchClick,
+                onStopClick = onStopClick,
+                onSetEnabledClick = onSetEnabledClick,
+                onExportClick = onExportClick,
+                onUninstallClick = onUninstallClick,
+            ),
+            backdrop = LocalPageBackdrop.current,
+        )
+    }
     }
 
     PendingActionDialog(
@@ -221,7 +248,7 @@ internal fun AppFilterRow(
         tabs = AppFilter.entries.map { "${stringResource(it.labelRes)} ${counts[it] ?: 0}" },
         selectedTabIndex = AppFilter.entries.indexOf(selected),
         onTabSelected = { onFilterChanged(AppFilter.entries[it]) },
-        maxWidth = 120.dp,
+        modifier = Modifier.fillMaxWidth(),
     )
 }
 
@@ -231,39 +258,44 @@ private fun PendingActionDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    if (pendingAction == null) return
+    val host = rememberDialogMounted(pendingAction)
+    if (!host.mounted) return
+    val action = pendingAction ?: host.last ?: return
 
     val title = stringResource(
-        when (pendingAction) {
+        when (action) {
             is AppPendingAction.Uninstall -> R.string.apps_confirm_uninstall_title
             is AppPendingAction.SetEnabled -> {
-                if (pendingAction.enabled) R.string.apps_confirm_enable_title else R.string.apps_confirm_freeze_title
+                if (action.enabled) R.string.apps_confirm_enable_title else R.string.apps_confirm_freeze_title
             }
         },
     )
-    val message = when (pendingAction) {
+    val message = when (action) {
         is AppPendingAction.Uninstall ->
-            stringResource(R.string.apps_uninstall_message_format, pendingAction.packageName)
+            stringResource(R.string.apps_uninstall_message_format, action.packageName)
         is AppPendingAction.SetEnabled -> when {
-            pendingAction.enabled ->
-                stringResource(R.string.apps_enable_message_format, pendingAction.packageName)
-            pendingAction.isSystem -> stringResource(R.string.apps_freeze_system_warning)
-            else -> stringResource(R.string.apps_freeze_message_format, pendingAction.packageName)
+            action.enabled ->
+                stringResource(R.string.apps_enable_message_format, action.packageName)
+            action.isSystem -> stringResource(R.string.apps_freeze_system_warning)
+            else -> stringResource(R.string.apps_freeze_message_format, action.packageName)
         }
     }
     val confirmLabel = stringResource(
-        when (pendingAction) {
+        when (action) {
             is AppPendingAction.Uninstall -> R.string.action_uninstall
-            is AppPendingAction.SetEnabled -> if (pendingAction.enabled) R.string.action_enable else R.string.action_freeze
+            is AppPendingAction.SetEnabled -> if (action.enabled) R.string.action_enable else R.string.action_freeze
         },
     )
 
-    WindowDialog(show = true, onDismissRequest = onDismiss, title = title, summary = message) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_cancel)) }
-            Button(onClick = onConfirm, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColorsPrimary()) { Text(confirmLabel) }
-        }
-    }
+    AppDialog(
+        show = pendingAction != null,
+        title = title,
+        summary = message,
+        confirmText = confirmLabel,
+        onDismissRequest = onDismiss,
+        onDismissFinished = host::finish,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable
@@ -276,74 +308,96 @@ private fun AppItemRow(
     onSetEnabledClick: (AppInfo, Boolean) -> Unit,
     onExportClick: (String) -> Unit,
     onUninstallClick: (String) -> Unit,
+    onMenuClick: (AppInfo, GlassPopupAnchor) -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 62.dp)
-            .padding(vertical = AppDimens.CompactGap),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val icon by produceState<Bitmap?>(null, app.packageName, loadIcon, iconRevision) {
             value = loadIcon(app.packageName)
         }
-        Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .squircleClip(AppDimens.ControlRadius)
+                .background(MiuixTheme.colorScheme.surfaceContainerHigh),
+            contentAlignment = Alignment.Center,
+        ) {
             val bitmap = icon
-            if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
-            else Icon(MiuixIcons.GridView, contentDescription = null, modifier = Modifier.size(20.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            if (bitmap != null) {
+                Image(bitmap.asImageBitmap(), contentDescription = null, modifier = Modifier.size(40.dp))
+            } else {
+                Icon(
+                    imageVector = AppSymbols.GridView,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = app.label,
-                style = MiuixTheme.textStyles.subtitle,
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = app.packageName,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 style = MiuixTheme.textStyles.footnote1,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        Text(stringResource(app.statusLabelRes), style = MiuixTheme.textStyles.footnote1)
-        AppActionMenu(
-            app = app,
-            onLaunchClick = onLaunchClick,
-            onStopClick = onStopClick,
-            onSetEnabledClick = onSetEnabledClick,
-            onExportClick = onExportClick,
-            onUninstallClick = onUninstallClick,
+        Text(
+            text = stringResource(app.statusLabelRes),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
+        AppActionMenu(onMenuClick = { anchor -> onMenuClick(app, anchor) })
     }
 }
 
 @Composable
 internal fun AppActionMenu(
+    onMenuClick: (GlassPopupAnchor) -> Unit,
+) {
+    val anchor = rememberGlassPopupAnchor()
+    GlassIconButton(
+        onClick = { onMenuClick(anchor) },
+        size = 40.dp,
+        backdrop = LocalPageBackdrop.current,
+        modifier = Modifier.glassPopupAnchor(anchor, cornerRadius = 20.dp),
+    ) {
+        Icon(
+            imageVector = AppSymbols.More,
+            contentDescription = stringResource(R.string.apps_action_menu_desc),
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+@Composable
+internal fun appActionEntry(
     app: AppInfo,
     onLaunchClick: (String) -> Unit,
     onStopClick: (String) -> Unit,
     onSetEnabledClick: (AppInfo, Boolean) -> Unit,
     onExportClick: (String) -> Unit,
     onUninstallClick: (String) -> Unit,
-) {
-    val entries = DropdownEntry(
-        listOf(
-            DropdownItem(text = stringResource(R.string.action_launch), enabled = app.enabled, onClick = { onLaunchClick(app.packageName) }),
-            DropdownItem(text = stringResource(R.string.action_stop), enabled = app.enabled, onClick = { onStopClick(app.packageName) }),
-            DropdownItem(text = stringResource(if (app.enabled) R.string.action_freeze else R.string.action_enable), onClick = { onSetEnabledClick(app, !app.enabled) }),
-            DropdownItem(text = stringResource(R.string.action_export), onClick = { onExportClick(app.packageName) }),
-            DropdownItem(text = stringResource(R.string.action_uninstall), onClick = { onUninstallClick(app.packageName) }),
-        ),
-    )
-    OverlayIconDropdownMenu(entry = entries, modifier = Modifier.size(36.dp)) {
-        Icon(
-            imageVector = MiuixIcons.More,
-            contentDescription = stringResource(R.string.apps_action_menu_desc),
-            modifier = Modifier.size(18.dp),
-        )
-    }
-}
+): DropdownEntry = DropdownEntry(
+    listOf(
+        DropdownItem(text = stringResource(R.string.action_launch), enabled = app.enabled, onClick = { onLaunchClick(app.packageName) }),
+        DropdownItem(text = stringResource(R.string.action_stop), enabled = app.enabled, onClick = { onStopClick(app.packageName) }),
+        DropdownItem(text = stringResource(if (app.enabled) R.string.action_freeze else R.string.action_enable), onClick = { onSetEnabledClick(app, !app.enabled) }),
+        DropdownItem(text = stringResource(R.string.action_export), onClick = { onExportClick(app.packageName) }),
+        DropdownItem(text = stringResource(R.string.action_uninstall), onClick = { onUninstallClick(app.packageName) }),
+    ),
+)
 
 private val AppInfo.statusLabelRes: Int
     get() = when {
@@ -353,24 +407,10 @@ private val AppInfo.statusLabelRes: Int
         else -> R.string.app_status_user
     }
 
-@Composable
-private fun AppsStatusMessage(status: OperationStatus) {
-    when (status) {
-        OperationStatus.Idle -> Unit
-        is OperationStatus.Running -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-        is OperationStatus.Success -> Text(text = status.text, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
-        is OperationStatus.Failed -> Text(
-            text = stringResource(R.string.device_status_error_format, status.text, status.suggestion),
-            color = MiuixTheme.colorScheme.error,
-            style = MiuixTheme.textStyles.footnote1,
-        )
-    }
-}
-
 @Preview(name = "应用管理 - 列表", showBackground = true, widthDp = 390)
 @Composable
 private fun AppsContentPreview() {
-    AdbManagerTheme() {
+    AdbManagerTheme {
         AppsContent(
             uiState = AppsUiState(
                 apps = listOf(

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -91,7 +92,13 @@ class DeviceHeaderTest {
         compose.onNodeWithText("Test device").performClick()
         compose.onNodeWithText(appString(R.string.section_system_info)).assertIsDisplayed()
         compose.onNodeWithText(appString(R.string.action_confirm)).performClick()
-        compose.onNodeWithText(appString(ConnectionState.Connected.labelRes)).performClick()
+        compose.waitForIdle()
+        // The status badge is read-only; the restart menu lives on its own glass icon button.
+        compose.onNodeWithText(appString(ConnectionState.Connected.labelRes)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(appString(R.string.fastboot_reboot_to)).performClick()
+        compose.onNodeWithText(appString(R.string.fastboot_reboot_system)).assertIsDisplayed()
+        compose.onNodeWithText(appString(R.string.fastboot_reboot_bootloader)).assertIsDisplayed()
+        compose.onNodeWithText(appString(R.string.fastboot_reboot_fastbootd)).assertIsDisplayed()
         compose.onNodeWithText(appString(R.string.fastboot_reboot_recovery)).performClick()
         compose.waitForIdle()
         assertEquals(1, refreshes)

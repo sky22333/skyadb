@@ -48,6 +48,9 @@ import io.ktor.client.engine.okhttp.OkHttp
 @Serializable data class AiAttachment(val id: String = UUID.randomUUID().toString(), val uri: String, val name: String)
 @Serializable data class AiMessage(val id: String = UUID.randomUUID().toString(), val role: String, val text: String, val attachmentName: String = "", val toolStatus: AiToolStatus? = null, val attachments: List<AiAttachment> = emptyList())
 data class AiApproval(val title: String, val detail: String)
+/** Live text of the assistant message currently streaming, kept out of [AiState] so token
+ * chunks recompose only the streaming bubble instead of the whole chat screen. */
+data class AiStreamingAnswer(val id: String, val text: String)
 data class AiConversationSummary(val id: String, val title: String)
 data class AiDownload(val file: java.io.File, val name: String, val size: Long)
 enum class AiRunPhase { Preparing, Waiting, Answering, Tool }
@@ -87,6 +90,8 @@ class AiViewModel internal constructor(private val store: AiConfigStore, private
     private val downloads by lazy { NetworkDownloadManager(AppServices.context, persistentDirectory = downloadsDirectory) }
     private val state = MutableStateFlow(AiState())
     val uiState = state.asStateFlow()
+    private val _streaming = MutableStateFlow<AiStreamingAnswer?>(null)
+    val streaming = _streaming.asStateFlow()
     private val history = mutableListOf<Turn>()
     private var conversations = mutableListOf<AiConversation>()
     private var currentId = UUID.randomUUID().toString()
@@ -496,11 +501,20 @@ class AiViewModel internal constructor(private val store: AiConfigStore, private
                         state.update { it.copy(phase = AiRunPhase.Waiting) }
                         var ended = false
                         var lastUpdate = 0L
-                        fun publishAnswer() {
-                            state.update { s ->
-                                val index = s.messages.indexOfFirst { it.id == messageId }
-                                if (index < 0) s.copy(messages = s.messages + AiMessage(messageId, "assistant", answer.toString()))
-                                else s.copy(messages = s.messages.toMutableList().also { list -> list[index] = list[index].copy(text = answer.toString()) })
+                        fun publishAnswer(final: Boolean = false) {
+                            val text = answer.toString()
+                            _streaming.value = AiStreamingAnswer(messageId, text)
+                            if (state.value.messages.none { it.id == messageId }) {
+                                state.update { s ->
+                                    if (s.messages.any { it.id == messageId }) s
+                                    else s.copy(messages = s.messages + AiMessage(messageId, "assistant", ""))
+                                }
+                            }
+                            if (final) {
+                                state.update { s ->
+                                    s.copy(messages = s.messages.map { if (it.id == messageId) it.copy(text = text) else it })
+                                }
+                                _streaming.value = null
                             }
                         }
                         api.executeStreaming(request, model, TOOLS + mcp.descriptors).collect { frame -> when (frame) {
@@ -525,7 +539,7 @@ class AiViewModel internal constructor(private val store: AiConfigStore, private
                             is StreamFrame.End -> ended = true
                             else -> Unit
                         } }
-                        if (answer.isNotEmpty()) publishAnswer()
+                        if (answer.isNotEmpty()) publishAnswer(final = true) else _streaming.value = null
                         check(ended) { "Response stream ended unexpectedly" }
                         require(calls.map { it.id }.distinct().size == calls.size) { "Duplicate tool call ID" }
                         history.add(Turn.Assistant(answer.toString(), calls))
@@ -579,6 +593,7 @@ class AiViewModel internal constructor(private val store: AiConfigStore, private
             finally {
                 try { withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) { mcp.close() } }
                 finally {
+                    _streaming.value = null
                     incompleteMessageId?.let { id ->
                         val partial = incompleteAnswer?.toString().orEmpty()
                         if (partial.isNotEmpty()) {

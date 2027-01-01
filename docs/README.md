@@ -6,7 +6,7 @@
 
 sky adb 是一款运行在 Android 手机上的支持简体中文和英文的 ADB 管理工具。它通过 WiFi ADB / Wireless Debugging 或 USB OTG 连接并管理目标 Android 设备，适用于手机、平板、电视、盒子等设备的日常维护。
 
-项目采用单 Android App 模块。
+项目采用多模块结构：`:app` 为主应用，`:fastboot` 为本地 Fastboot 协议库，`:baselineprofile` 负责生成 Baseline Profile 与启动基准测试。
 
 ## 当前功能
 
@@ -18,11 +18,11 @@ sky adb 是一款运行在 Android 手机上的支持简体中文和英文的 AD
 - 应用管理：通过目标设备探针获取真实应用名称和图标，支持用户应用、系统应用分类、搜索、启动、停止和卸载；图标按需加载。
 - APK 安装：选择本机 APK 并安装到已连接设备。
 - 在线下载：从 HTTP / HTTPS 链接下载 APK 或普通文件，支持进度、取消、下载后安装或推送。
-- 文件管理：支持本机与目标设备双栏目录浏览、上传、下载、新建文件夹、重命名和删除文件。
+- 文件管理：OS4 玻璃顶栏 + 整页录制背景；窄屏用 `GlassSegmentedTabRow` 切换本机/对端单栏列表，宽屏并排显示双栏，点击路径卡片打开路径跳转对话框；文件行以 `CardSegment` 拼成连续卡片，支持上传、下载、新建文件夹、重命名和删除文件。
 - 本机应用安装到目标设备：列出本机用户应用，支持单 APK 应用导出并安装到目标设备。
 - 截图：调用目标设备 `screencap`，拉取截图到本机缓存并预览，需要时再由用户选择保存位置。
 - 系统日志：读取目标设备最近系统日志，支持复制日志内容，便于排查目标设备问题。
-- 虚拟遥控器：采用实体遥控器式布局，提供电源、唤醒、息屏、方向与确认、返回、主页、菜单、音量、静音和媒体控制共 17 个按键。默认字号下紧凑手机也可一屏操作；横屏自动切换双区布局，所有按键触控区域至少 48dp。状态提示固定占位，错误提示可点击查看完整原因，反馈不会推移按键。
+- 虚拟遥控器：OS4 玻璃顶栏下采用实体遥控器式布局，提供电源、唤醒、息屏、方向与确认、返回、主页、菜单、音量、静音和媒体控制共 17 个按键。默认字号下紧凑手机也可一屏操作；横屏自动切换双区布局，所有按键触控区域至少 48dp。状态提示固定占位，错误提示可点击查看完整原因，反馈不会推移按键；底部安全区随系统导航栏留白。
 - 屏幕镜像：基于官方 `scrcpy-server-v5.0.1`、Kadb `localabstract` 流、`SurfaceView` 和 `MediaCodec` 实现画面预览与远程触控；支持音频转发与中文输入；镜像页支持控制区显示/隐藏，输入键盘默认关闭，可独立显示和关闭；关闭输入区时收起软键盘并释放焦点。画面按远端视频比例居中显示。
 - 命令页：ADB 模式执行 Shell 命令，Fastboot 模式发送协议命令；支持粘贴带 `adb` / `adb shell` / `fastboot` 前缀的输入，展示输出和执行状态。
 - 局域网发现：优先通过 Android NSD / mDNS 自动发现 ADB 服务，支持 `_adb._tcp.`、`_adb-tls-pairing._tcp.`、`_adb-tls-connect._tcp.`；自动发现无结果时，保留 TCP 网段扫描和 ADB 协议轻握手确认作为兜底。
@@ -38,26 +38,27 @@ sky adb 是一款运行在 Android 手机上的支持简体中文和英文的 AD
 
 | 组件 | 当前版本 |
 | --- | --- |
-| Gradle Wrapper / Android Gradle Plugin | 9.8.1 / 9.4.1 |
-| Kotlin | 2.4.21 |
-| Compose BOM / Miuix | 2026.09.00 / 0.9.4 |
-| Activity / AppCompat | 1.13.0 / 1.8.0 |
-| Lifecycle / Miuix Navigation | 2.11.0 / 0.9.4 |
-| Coroutines / DataStore Preferences | 1.11.0 / 1.2.1 |
-| Kadb / kadb-mdns | 2.1.5 / 2.1.4 |
+| Gradle Wrapper / Android Gradle Plugin | 9.9.4 / 9.5.3 |
+| Kotlin | 2.5.0 |
+| Compose BOM / Miuix | 2026.12.00 / 0.9.5-rc08 |
+| Activity / AppCompat | 1.13.1 / 1.8.0 |
+| Lifecycle / Miuix Navigation | 2.11.1 / 0.9.5-rc08 |
+| Coroutines / DataStore Preferences | 1.11.0 / 1.3.0 |
+| Kadb / kadb-mdns | 2.2.0 / 2.1.4 |
 | scrcpy-server | 5.0.1 |
-| OkHttp / Okio | 5.5.0 / 3.18.2 |
+| OkHttp / Okio | 5.5.1 / 3.19.0 |
 | fastboot-kt / Timber | 1.0.3（本地模块） / 5.0.1 |
-| Koog OpenAI / MCP | 1.3.0 / 1.3.0-beta |
-| Ktor OkHttp / enriched-markdown | 3.3.3 / 0.3.0 |
+| Koog OpenAI / MCP | 1.5.0 / 1.5.0-beta |
+| Ktor OkHttp / enriched-markdown | 3.6.3 / 0.3.0 |
 | JUnit / AndroidX Test Runner / AndroidX Test JUnit | 4.13.2 / 1.7.0 / 1.3.0 |
+| Baseline Profile 插件 / Macrobenchmark / ProfileInstaller / UiAutomator | 1.5.0 / 1.5.0 / 1.4.1 / 2.4.1 |
 
 `kadb-mdns` 独立于核心库指定版本，以各模块实际发布的制品为准。
 
 ## 运行范围
 
 - 运行 sky adb 的设备：最低 Android 7.0，API 24。
-- 编译目标：compileSdk 37，targetSdk 37。
+- 编译目标：compileSdk 37（minorApiLevel 2），targetSdk 37。
 - Android 17 局域网：targetSdk 37 需声明并运行时申请 `ACCESS_LOCAL_NETWORK`，用于 mDNS 发现、网段扫描和 WiFi ADB 连接。
 - 被连接设备：支持 ADB over TCP / Wireless Debugging，或已开启 USB 调试并完成授权。Android 11+ 推荐使用无线调试配对；传统 WiFi ADB 设备通常使用 `5555` 端口。
 - 屏幕镜像目标设备：以目标设备是否支持 scrcpy server、视频编码和 ADB socket 转发为准；默认画质使用均衡模式，高负载设备可在设置中切换为流畅模式。
@@ -67,7 +68,6 @@ sky adb 是一款运行在 Android 手机上的支持简体中文和英文的 AD
 ```text
 skyadb/
 ├── .github/workflows/
-│   ├── android-checks.yml       # push / PR：单元测试、Lint、Debug 构建
 │   └── android-ci.yml           # 手动正式发布：测试、Lint、签名构建、Release
 ├── app/
 │   ├── build.gradle.kts         # SDK、版本、签名、依赖和资源收缩
@@ -93,10 +93,15 @@ skyadb/
 │       │   │   ├── ui/          # Compose 页面、ViewModel、组件与主题
 │       │   │   ├── usb/         # OTG 发现、授权和插拔事件
 │       │   │   └── validation/  # 网络、URL、路径和文件名校验
-│       │   └── res/             # 中英文资源、图标、主题与平台配置
+│       │   └── res/             # 多语言资源、主题与平台配置（不内置启动图标，使用系统默认图标）
 │       ├── probe/               # 目标设备应用信息探针源码，构建时生成 DEX
+│       ├── release/generated/baselineProfiles/ # 采样得到的 baseline-prof.txt 与 startup-prof.txt
 │       ├── test/                # JVM 单元测试
-│       └── androidTest/         # USB、镜像、解码和键盘真机测试
+│       └── androidTest/         # USB、镜像、解码和界面测试
+├── baselineprofile/             # 真机 Baseline Profile 生成器与启动 Macrobenchmark（com.android.test）
+│   └── src/main/java/com/sky22333/skyadb/baselineprofile/
+│       ├── BaselineProfileGenerator.kt # 启动配置与关键用户旅程采样
+│       └── StartupBenchmark.kt        # 冷启动耗时对比（含 / 不含 Baseline Profile）
 ├── docs/README.md               # 当前实现与开发维护规范
 ├── docs/img/                    # README 使用的预览图片
 ├── gradle/libs.versions.toml    # 依赖版本
@@ -110,14 +115,17 @@ skyadb/
 
 当前架构采用单 Android App 模块，保持实现直接、边界清晰。
 
-- UI 层：Compose 页面只负责展示状态和派发用户事件。
+- UI 层：采用 Miuix 0.9.5-rc08 的 OS4 玻璃风格组件（`miuix-glass` / `miuix-blur` / `miuix-material`）：页面顶栏统一由 `AppGlassTopBar` 封装 `GlassTopAppBar`（安全区/刘海内边距、折叠大标题与滚动联动、玻璃图标动作；宽度 ≥ 宽屏阈值时改为固定栏），`AppListPage` 提供「玻璃顶栏 + 单一 `rememberLayerBackdrop` 整页录制 + 居中限宽 `LazyColumn`」的标准结构（内容内边距以委托对象在布局阶段读取 Scaffold 内边距，随顶栏折叠实时同步且不触发整页重组，底部叠加输入法安全区），文件管理、遥控与 AI 页使用同样的顶栏/录制组件自建 `Scaffold`；AI 对话页顶栏为常显材质的紧凑玻璃栏（回复可高于视口，消息滚入顶栏下方时保持渐进模糊），输入区与悬浮导航栏之间以导航栏实际高度 + 系统安全区留白。应用根节点由单个 `Scaffold` 承载 `popupHost` 并托管 `bottomBar`（窄屏 `GlassNavigationBar` 胶囊、宽屏 `GlassNavigationRail`），`LocalPageBackdrop` 提供唯一整页录制供顶栏模糊、对话框与下拉采样，系统三键导航区域以页面底色渐隐遮罩过渡；弹层统一使用 `GlassDialog` / `GlassOverlayDialog`，内容直接放在玻璃表面上（不再嵌套 `GlassCard`），所有盒式输入框（弹层内的 `GlassInputField` 与页面/卡片内的 `TextField`，包括搜索筛选、AI 对话与配置、Shell、在线下载、镜像发送与文件/设置弹窗）统一由 `GlassFieldFrame` 绘制 OS4 玻璃表面：`glassPanel(backdrop = null)` 回退路径提供半透明填充（浅色为 72% 白霜，深色为 28%→20% 白色竖向渐变高光）、与玻璃按钮一致的 bloom 描边与 1dp 细线；不绘制外投影（输入框在滚动抽屉/表单内为满宽，外阴影会被滚动容器裁切成硬边灰带，边缘定义改由描边与细线承担），内部 Miuix 输入框保持透明底、只绘制文字与主色聚焦环（占位/浮动标签按主题取 42%/56% 墨色）；首页手动连接仍为原生 `TextFieldPreference` 行，下拉选择使用 `GlassDropdownPreference`，对话框操作统一 `GlassDialogButton`（主操作为 Primary + SemiBold），顶栏图标动作统一 `GlassIconButton`（禁用/加载态保留同一玻璃材质与 44dp 占位）；列表遵循官方分组规范：12dp 页面边距、`SectionHeader` 16dp 内缩（文字对齐在 28dp）、`AppCard` 默认零内边距，由 `ArrowPreference` / `BasicComponent` 或自定义行自持 16dp 内边距，使按压反馈铺满整张卡片并被 squircle 外轮廓裁切为圆角；行标题统一 `headline1` Medium、辅助信息 `footnote1` 次要色；长列表（应用管理、本机应用、系统日志、诊断日志）使用 `CardSegment` 逐行惰性组合并拼成一张连续卡片（首尾圆角 squircle、中间直角、2px 接缝填充），短分组使用 `AppGroup` / `AppCard`。首页为「状态主卡 + 卡外单一主按钮」：主按钮为 OS4 玻璃胶囊 `GlassActionButton`（复用 `GlassFloatingActionButton` 的主色薄玻璃语言：胶囊轮廓、bloom 描边、柔和阴影与 `glassPress` 按压缩放；未就绪时为中性玻璃底 + 次要文字而非浅主色块，连接中为主色浅底 + 进度，已连接为 tonal 断开），随会话在连接 / 连接中… / 断开连接之间切换；未连接时依次是手动连接（`TextFieldPreference`，键盘 Go 直接发起连接）、其他连接方式（`ArrowPreference` 无线配对 / 发现设备）与 USB OTG（静默 `BasicComponent` 或设备行），已连接时改为显示快捷操作 2×2 磁贴与最近设备。无线配对与局域网发现改为首页上的 `GlassBottomSheet` 玻璃底部抽屉（`PairingSheet` / `DiscoverySheet`：屏幕边缘滑入、拖动把手/点击遮罩/返回键关闭、内容滚动时顶栏渐进模糊，内容使用 `GlassCard` + `GlassInputField` + `GlassActionButton`，发现抽屉标题栏右侧为 `TopBarAction`；离开抽屉即停止 mDNS 与扫描，配对抽屉退出动画结束后重置草稿并取消在途任务）；设备详情页同样以 2×2 快捷操作磁贴（`QuickActionGrid`，应用与安装 / 文件与屏幕 / 调试与日志，Fastboot 会话为刷写与设备磁贴）替代手写行，记录页仅在有历史时出现。磁贴与所有可点 `AppCard`、文件页路径卡使用原生 `showIndication` + `PressFeedbackType.Sink` 下沉反馈；设置页与 AI 配置页使用 `GlassDropdownPreference`；AI 消息的 Markdown 使用随主题实时推导的 `rememberAiMarkdownStyle()`（段落、标题、行内代码、代码块、引用、列表、任务列表、表格、分隔线、高亮与提示块均显式配色，深浅色共用一套结构）。文件管理页窄屏以页面内 `GlassSegmentedTabRow`（未接录制的 `rememberLayerBackdrop()`、`surfaceAlpha = 0f`、`shadow = null`）切换单栏、宽屏保留双栏，路径卡片点击打开跳转对话框，文件行使用 `CardSegment` 拼卡并以勾选图标标示选中；应用筛选、在线下载模式与日志筛选复用同一 `FlatTabRow`（OS4 分段条的静态外观）；遥控页顶栏固定紧凑、保持 32dp 状态位，按键面板与底部系统导航栏安全区对齐；屏幕镜像页为纯黑沉浸画面，不叠加根页面底部渐隐遮罩（避免浅色主题底部出现白色光带），顶栏按钮使用胶囊底衬、底部控制区同时避让系统导航栏与输入法。启用 smooth corners（squircle）并配套 DayNight 启动主题与状态栏图标适配；应用不内置自定义启动图标（使用系统默认图标），并通过 `<profileable android:shell="true"/>` 支持性能采样。
+
+- 组件与交互收口（全面审查后修复）：删除遗留的 `ActionButton`/`Button` 包装与 OS3 `OverlayIconDropdownMenu`，页面主操作统一 `GlassActionButton`（主色 / tonal / pending）、图标内联动作统一 `GlassIconActionButton`（AI 附件、发送、停止与回到底部）、行内文本动作用 `InlineTextAction`，弹窗操作统一 `GlassDialogButton`（含 Destructive）；应用、设备重启与文件页的溢出菜单统一为 `GlassIconDropdownMenu`，菜单宿主提升到整页 `BoxScope`（`glassPopupAnchor` 绑定锚点按钮，展开时隐藏锚点并过渡为玻璃面板），Fastboot 归档条目改为标签式操作弹窗；所有条件渲染的一次性对话框改用 `rememberDialogMounted` 保留最后内容直至 `GlassDialog` 退出动画结束（含 AI 下载/历史/审批/错误、设置编辑、文件操作/详情/重命名/新建/跳转/删除确认、应用待确认操作、设备信息、Fastboot 确认、遥控错误与存储读取错误）；`CardSegment` 使用 `squircleSurface` 同时填充与裁切首尾行，列表行的按压反馈不再溢出圆角；AI 回复的流式文本改由独立 `AiStreamingAnswer` flow 驱动，仅流式气泡重组并重渲染 Markdown，不再每个 token 重组整页；`AppListPage` 的滚动位置随标签页切换由 `SaveableStateHolder` 保留；系统日志改用「行内容哈希 + 同值出现序号」稳定 key，日志复制与诊断复制在 `Dispatchers.Default` 生成文本；AI 下载/历史列表改为 `LazyColumn`；遥控器面板与按键改为 squircle 表面 + 细描边 + 原生 `Card` Sink 反馈，镜像音频错误改为深色胶囊提示；`AppDimens` 补充 `CardInsidePadding`/`FieldGap`/`DialogGap`/`CardRadius`/`SheetRadius` 等节奏 token 并用于表单、设置弹窗与 AI 配置；清理未使用的 `AppSymbols`/`AppIcons`/`AppDimens` 与重复导入，自定义图标仅保留官方 symbol 缺失的 7 个。
+- 后续布局与列表修复：遥控器面板高度铺满可用区域并按 `SpaceEvenly` 均分五组按键（此前竖屏内容列缺 `fillMaxSize`、横屏右列缺 `fillMaxHeight`，导致按键挤在顶部/中部）；短面板（< 480dp，含横屏与分屏）行高降为 48dp，方向圆盘尺寸按剩余高度计算并限制在 144–224dp，保证按键 ≥ 48dp 且组间至少留出间距；局域网发现抽屉的结果与非惰性 `Column` 列表改为 `LazyColumn`（mDNS 端点与扫描结果按 `CardSegment` 拼成连续卡片，带稳定 key 与 contentType，空态仍为单卡片）；首页拆出纯状态入参的 `HomeContent`（`HomeScreen` 仅负责 ViewModel 与配对/发现抽屉），便于不依赖真实 ADB 会话验证已连接/未连接两套布局。
 - ViewModel 层：持有页面状态，调用仓库、下载、文件、扫描等服务。
 - Repository 层：面向 UI 提供稳定的 ADB 操作接口，隐藏 Kadb 细节。
 - KadbManager：集中封装真实 ADB 能力，避免页面层直接拼接和调用底层 API。
 - DataStore：保存设置和最近设备，所有读取以 Flow 形式向上游暴露。
 - AI：`AiViewModel` 管理会话、流式响应和工具调用；`AiConfigStore` 加密保存配置与历史，模型客户端按需创建；`AgentSessions` 管理额外 ADB 会话，MCP 连接在使用后关闭。
 - Apps：应用信息探针在目标设备读取名称和图标，页面按需请求图标并使用有界缓存。
-- Discovery：自动发现和扫描逻辑独立于 UI。mDNS 由 `kadb-mdns` 管理 Android NSD 发现、解析和关闭，发现页离开时停止；配对查找连接端口使用独立短时会话。TCP 扫描支持并发限制、超时、取消和进度节流。
+- Discovery：自动发现和扫描逻辑独立于 UI。mDNS 由 `kadb-mdns` 管理 Android NSD 发现、解析和关闭，发现抽屉关闭时停止；配对查找连接端口使用独立短时会话。TCP 扫描支持并发限制、超时、取消和进度节流。
 - Download：下载逻辑独立于页面，取消时关闭 OkHttp Call；文件名经过校验，下载落入独立缓存子目录，进度更新节流。
 - Diagnostics：错误日志仅保存在进程内，最多 500 条；Debug 构建同时将失败原因写入 logcat，不做永久存储。
 - Scrcpy：屏幕镜像逻辑独立于页面，复用当前 WiFi / USB Kadb 连接的独立 ADB 流、官方 server、MediaCodec 硬解码和控制协议封装。
@@ -170,7 +178,7 @@ skyadb/
 - 所有 ADB、下载、文件、扫描、本机应用读取等阻塞任务必须放到 `Dispatchers.IO` 执行；仅使用 ViewModel 协程不代表已离开主线程。
 - 下载进度和扫描进度必须节流，避免高频状态更新造成 Compose 频繁重组。
 - 局域网扫描默认并发为 48，上限为 64，默认超时为 600 ms。
-- mDNS 自动发现只在用户进入局域网发现页时启动，离开发现页必须停止，不做后台常驻监听。
+- mDNS 自动发现只在用户打开局域网发现抽屉时启动，关闭抽屉后停止，不做后台常驻监听。
 - 默认扫描 `/24` 网段，最多手动配置 6 个网段，避免过大范围导致耗电、卡顿和误扫。
 - 扫描只在用户主动触发时执行，不做后台常驻扫描。
 - 下载文件和导出的 APK 放在缓存目录，导出前清理旧 APK，避免缓存无限膨胀。
@@ -210,7 +218,7 @@ skyadb/
 
 ## 构建与验证
 
-- 使用项目 Gradle Wrapper，安装 Android SDK Platform 37 和 Build Tools 37.0.0；编译和 CI 使用 JDK 21 或更高版本。
+- 使用项目 Gradle Wrapper，安装 Android SDK Platform 37.2 和 Build Tools 37.0.0；编译和 CI 使用 JDK 21 或更高版本。
 - `local.properties` 配置本机 `sdk.dir`，或通过 `ANDROID_HOME` 指向 Android SDK。
 - Windows 执行以下命令；Linux / macOS 改用 `./gradlew` 调用相同任务。
 
@@ -222,9 +230,13 @@ git diff --check
 
 单元测试覆盖输入校验、错误处理、协议编码、状态模型、AI 工具及历史，以及 Fastboot 多包响应、总超时、取消、输出上限和异常关闭。真机测试覆盖单帧解码输出、镜像键盘开关、USB ADB 并发与文件往返、镜像 Surface 重建，以及 Fastboot 摘要、多行响应、失败后的查询和界面复制。USB 测试要求本机作为 OTG 主机连接对应模式下已授权的目标；缺少目标时跳过对应测试。
 
+Instrumentation 界面测试可在真机用 `adb shell am instrument -w -e class <测试类或 #方法> com.sky22333.skyadb.test/androidx.test.runner.AndroidJUnitRunner` 运行（前提：`app-debug-androidTest.apk` 已安装；HyperOS/MIUI 首次安装新测试包需在设备上确认「USB 安装」弹窗）。在该类系统上需注意：运行前结束 `uiautomator` 进程（其占用 UiAutomation 会导致 `UiAutomationService already registered`）；`ActivityScenario`/`createAndroidComposeRule` 的自动启动会被后台启动限制拦截而一直等待，界面测试统一改用 shell `am start` 后通过 `ActivityLifecycleMonitorRegistry` 取得 `MainActivity` 再 `setContent`；真机页面巡检对可能被悬浮底栏覆盖的节点使用语义 `OnClick` 动作而非坐标点击。界面测试覆盖：`HomeContentTest`（已连接/未连接首页与 2×2 磁贴布局）、`AppsContentMenuTest` / `AppActionMenuUiTest`（整页托管的应用操作菜单、导出与卸载确认）、`DeviceHeaderTest`（设备信息弹窗、重启菜单、Fastboot 磁贴与弹窗、槽位选择与归档条目操作）、`RemoteControlUiTest`（多尺寸/横屏/大字体下按键不重叠、组间留白、点击分发与错误详情弹窗）、`AiStreamingVisualTest`（本地 SSE 服务驱动真实 `AiViewModel` + `AiScreen`，长回复、表格与运行中截图）、`PageVisualReviewTest`（真机遍历全部页面并截图到 `Android/data/com.sky22333.skyadb/files/visual-review`）。
+
 `FastbootUiTest` 默认只查询和复制结果。显式传入 instrumentation 参数 `fastbootReboot=bootloader` 或 `fastbootReboot=system` 时额外验证对应重启按钮及会话清理，测试结束后目标设备停留在所选模式。额外传入 `fastbootPrepare=true` 可从已授权的 USB ADB 目标重启到 Bootloader，再执行本轮测试；未显式指定时不会切换目标模式。
 
 Debug 使用本地调试签名；未配置发布签名时，本地 Release APK 为未签名产物。Release 使用 R8 混淆和资源收缩。
+
+Baseline Profile 由 `baselineprofile` 测试模块（`com.android.test` + `androidx.baselineprofile` 1.5.0）在真机上采样：`BaselineProfileGenerator.startup` 采集启动配置，`BaselineProfileGenerator.criticalUserJourney` 采集根标签切换旅程，输出经插件合并后由 AGP 自动打包进 APK；`StartupBenchmark` 用 `StartupTimingMetric` 对比 `Partial(BaselineProfileMode.Require)` 与 `CompilationMode.None()` 的冷启动耗时。`profileinstaller` 负责 Android 12 以下的配置安装。AGP 为该插件派生 `nonMinifiedRelease`（采样用）与 `benchmarkRelease`（基准测试用）变体，二者复用调试签名。生成命令为 `.\gradlew.bat :app:generateBaselineProfile`，产物位于 `app/src/release/generated/baselineProfiles/baseline-prof.txt` 与 `startup-prof.txt`；若宿主机受限无法由 Gradle 启动 adb，可在安装对应变体后直接用 `am instrument` 运行 `BaselineProfileGenerator` 与 `StartupBenchmark`（`-e androidx.benchmark.enabledRules baselineprofile|macrobenchmark`、`-e androidx.benchmark.targetPackageName com.sky22333.skyadb`）。
 
 ## 发布规范
 

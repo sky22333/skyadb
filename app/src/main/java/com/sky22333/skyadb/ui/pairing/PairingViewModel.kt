@@ -161,6 +161,14 @@ class PairingViewModel(
         )
     }
 
+    /** Cancels in-flight work and clears the draft when the pairing sheet finishes closing. */
+    fun reset() {
+        pairJob?.cancel()
+        pairJob = null
+        mdnsDiscovery.stop()
+        state.value = PairingUiState()
+    }
+
     override fun onCleared() {
         pairJob?.cancel()
         mdnsDiscovery.stop()

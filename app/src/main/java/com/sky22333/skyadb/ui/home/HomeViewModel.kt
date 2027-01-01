@@ -8,6 +8,7 @@ import com.sky22333.skyadb.adb.AdbSessionKind
 import com.sky22333.skyadb.data.AppSettingsStore
 import com.sky22333.skyadb.i18n.appString
 import com.sky22333.skyadb.model.AdbDevice
+import com.sky22333.skyadb.model.AdbLinkKind
 import com.sky22333.skyadb.model.AdbOperationResult
 import com.sky22333.skyadb.model.ConnectionState
 import com.sky22333.skyadb.model.OperationStatus
@@ -103,7 +104,13 @@ class HomeViewModel(
     }
 
     fun onRecentDeviceSelected(device: AdbDevice) {
+        // USB OTG entries have no host:port endpoint; they are listed for history only.
+        if (device.linkKind != AdbLinkKind.Wifi) return
+        val switchConnection = state.value.canDisconnect
         updateForm("${device.host}:${device.port}")
+        // While connected the manual endpoint form is hidden, so tapping a history entry switches
+        // the session to that device instead of silently editing an invisible field.
+        if (switchConnection && state.value.connectEnabled) onConnectClicked()
     }
 
     fun onDiscoveredEndpointSelected(host: String, port: Int) {

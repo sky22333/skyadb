@@ -1,14 +1,9 @@
 package com.sky22333.skyadb.ui.mirror
 
+import com.sky22333.skyadb.ui.components.AppSymbols
 
-import com.sky22333.skyadb.ui.components.AppIcons
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Home
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.Send
-import top.yukonga.miuix.kmp.icon.extended.VolumeUp
+
+import top.yukonga.miuix.kmp.squircle.squircleBackground
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.Surface
@@ -30,12 +25,18 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -159,7 +160,24 @@ fun MirrorScreen(
         )
 
         uiState.audioError?.let { error ->
-            Text(error, modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 56.dp), color = Color.White)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 56.dp, start = 16.dp, end = 16.dp)
+                    .squircleBackground(Color.Black.copy(alpha = 0.72f), cornerRadius = 16.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = AppSymbols.Error,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(error, color = Color.White, style = MiuixTheme.textStyles.footnote1)
+            }
         }
 
         AnimatedVisibility(
@@ -216,36 +234,39 @@ private fun MirrorTopActions(
     onToggleKeyboard: () -> Unit,
     onClose: () -> Unit,
 ) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth()
-                .statusBarsPadding()
-                .padding(12.dp)
-                .wrapContentWidth(Alignment.End)
-                .background(Color.Black.copy(alpha = 0.50f), RoundedCornerShape(12.dp)),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(12.dp),
+        contentAlignment = Alignment.TopEnd,
     ) {
-        MirrorIconButton(
-            icon = AppIcons.Keyboard,
-            contentDescription = stringResource(R.string.mirror_toggle_keyboard),
-            onClick = onToggleKeyboard,
-        )
-        MirrorIconButton(
-            icon = MiuixIcons.ChevronBackward,
-            rotation = if (controlsVisible) 270f else 90f,
-            contentDescription =
-                stringResource(
-                    if (controlsVisible) R.string.mirror_hide_controls_desc
-                    else R.string.mirror_show_controls_desc
-                ),
-            onClick = onToggleControls,
-        )
-        MirrorIconButton(
-            icon = MiuixIcons.Close,
-            contentDescription = stringResource(R.string.mirror_close_desc),
-            onClick = onClose,
-        )
+        Row(
+            modifier = Modifier
+                .background(Color.Black.copy(alpha = 0.62f), CircleShape),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MirrorIconButton(
+                icon = AppSymbols.Keyboard,
+                contentDescription = stringResource(R.string.mirror_toggle_keyboard),
+                onClick = onToggleKeyboard,
+            )
+            MirrorIconButton(
+                icon = AppSymbols.ChevronBackward,
+                rotation = if (controlsVisible) 270f else 90f,
+                contentDescription =
+                    stringResource(
+                        if (controlsVisible) R.string.mirror_hide_controls_desc
+                        else R.string.mirror_show_controls_desc
+                    ),
+                onClick = onToggleControls,
+            )
+            MirrorIconButton(
+                icon = AppSymbols.Close,
+                contentDescription = stringResource(R.string.mirror_close_desc),
+                onClick = onClose,
+            )
+        }
     }
 }
 
@@ -260,13 +281,16 @@ private fun MirrorControls(
     onKey: (Int) -> Unit,
 ) {
     Card(
-        modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp),
-        cornerRadius = 12.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+            .padding(12.dp),
+        cornerRadius = 24.dp,
         insideMargin = PaddingValues(0.dp),
-        colors = CardDefaults.defaultColors(color = Color.Black.copy(alpha = 0.50f), contentColor = Color.White),
+        colors = CardDefaults.defaultColors(color = Color.Black.copy(alpha = 0.62f), contentColor = Color.White),
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
@@ -275,32 +299,32 @@ private fun MirrorControls(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MirrorIconButton(
-                    MiuixIcons.Back,
+                    AppSymbols.Back,
                     stringResource(R.string.action_back),
                 ) {
                     onKey(KeyEvent.KEYCODE_BACK)
                 }
-                MirrorIconButton(MiuixIcons.Home, stringResource(R.string.remote_key_home)) { onKey(KeyEvent.KEYCODE_HOME) }
+                MirrorIconButton(AppSymbols.Home, stringResource(R.string.remote_key_home)) { onKey(KeyEvent.KEYCODE_HOME) }
                 MirrorIconButton(
-                    AppIcons.RecentTasks,
+                    AppSymbols.RecentTasks,
                     stringResource(R.string.mirror_recent_tasks_desc),
                 ) {
                     onKey(KeyEvent.KEYCODE_APP_SWITCH)
                 }
                 MirrorIconButton(
-                    AppIcons.Power,
+                    AppSymbols.Power,
                     stringResource(R.string.remote_key_power),
                 ) {
                     onKey(KeyEvent.KEYCODE_POWER)
                 }
                 MirrorIconButton(
-                    AppIcons.VolumeDown,
+                    AppSymbols.VolumeLow,
                     stringResource(R.string.mirror_volume_down_desc),
                 ) {
                     onKey(KeyEvent.KEYCODE_VOLUME_DOWN)
                 }
                 MirrorIconButton(
-                    MiuixIcons.VolumeUp,
+                    AppSymbols.VolumeUp,
                     stringResource(R.string.mirror_volume_up_desc),
                 ) {
                     onKey(KeyEvent.KEYCODE_VOLUME_UP)
@@ -308,6 +332,7 @@ private fun MirrorControls(
             }
             if (keyboardVisible)
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -323,13 +348,13 @@ private fun MirrorControls(
                         cursorBrush = SolidColor(Color.White),
                     )
                     MirrorIconButton(
-                        icon = MiuixIcons.Send,
+                        icon = AppSymbols.Send,
                         contentDescription = stringResource(R.string.mirror_send_text),
                         enabled = inputText.isNotBlank(),
                         onClick = onSendText,
                     )
                     MirrorIconButton(
-                        MiuixIcons.Close,
+                        AppSymbols.Close,
                         stringResource(R.string.mirror_hide_keyboard),
                         onClick = onHideKeyboard,
                     )
@@ -349,7 +374,7 @@ private fun MirrorIconButton(
     IconButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = Modifier.size(42.dp),
+        modifier = Modifier.size(44.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -368,18 +393,22 @@ private fun MirrorStatus(
     Card(
         modifier = modifier.padding(24.dp),
         insideMargin = PaddingValues(0.dp),
+        colors = CardDefaults.defaultColors(
+            color = Color.Black.copy(alpha = 0.72f),
+            contentColor = Color.White,
+        ),
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             when (status) {
-                is OperationStatus.Running -> Text(status.text)
+                is OperationStatus.Running -> Text(status.text, color = Color.White)
                 is OperationStatus.Failed -> {
-                    Text(status.text, color = MiuixTheme.colorScheme.error)
+                    Text(status.text, color = Color(0xFFFF8A80))
                     Text(
                         status.suggestion,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        color = Color.White.copy(alpha = 0.72f),
                         style = MiuixTheme.textStyles.footnote1,
                     )
                 }

@@ -25,8 +25,11 @@ class AiLiveIntegrationTest {
         withTimeout(15_000) { vm.uiState.first { it.config == config } }
         try {
             assertTrue(vm.send("Write fifteen numbered lines describing common Android settings."))
-            val partial = withTimeout(90_000) { vm.uiState.first { s -> s.busy && s.messages.any { it.role == "assistant" && it.text.isNotEmpty() } } }
-            assertTrue(partial.busy)
+            val partial = requireNotNull(
+                withTimeout(90_000) { vm.streaming.first { it != null && it.text.isNotEmpty() } },
+            )
+            assertTrue(partial.text.isNotEmpty())
+            assertTrue(vm.uiState.value.busy)
             val completed = withTimeout(90_000) { vm.uiState.first { !it.busy } }
             assertNull("Live stream failed: ${completed.error}", completed.error)
             assertTrue(completed.messages.any { it.role == "assistant" && it.text.isNotEmpty() })

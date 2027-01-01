@@ -2,7 +2,11 @@ plugins { id("com.android.library") }
 
 android {
     namespace = "io.github.rhythmcache.fastboot"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     defaultConfig { minSdk = 24 }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21

@@ -2,33 +2,30 @@ package com.sky22333.skyadb.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 
+/**
+ * In-page segmented switch built on the OS4 [GlassSegmentedTabRow]. The control sits in normal
+ * page content rather than in a glass header, so it uses an unattached backdrop with zero
+ * surface alpha and no shadow: the flat OS4 resting track and sliding indicator stay visible and
+ * match the file manager's pane switch.
+ */
 @Composable
 fun FlatTabRow(
     tabs: List<String>,
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    minWidth: Dp = 76.dp,
-    maxWidth: Dp = 98.dp,
 ) {
-    TabRowWithContour(
+    val backdrop = rememberLayerBackdrop()
+    GlassSegmentedTabRow(
         tabs = tabs,
-        selectedTabIndex = selectedTabIndex,
-        onTabSelected = onTabSelected,
+        selectedIndex = selectedTabIndex,
+        onSelect = onTabSelected,
+        backdrop = backdrop,
         modifier = modifier,
-        minWidth = minWidth,
-        maxWidth = maxWidth,
-        colors = TabRowDefaults.tabRowColors(
-            backgroundColor = Color.Transparent,
-            selectedBackgroundColor = Color.Transparent,
-            selectedContentColor = MiuixTheme.colorScheme.primary,
-        ),
+        surfaceAlpha = 0f,
+        shadow = null,
     )
 }

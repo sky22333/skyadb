@@ -1,27 +1,13 @@
 package com.sky22333.skyadb.ui.diagnostics
 
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Delete
 import android.content.ClipData
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar as TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -30,6 +16,7 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,11 +25,19 @@ import com.sky22333.skyadb.R
 import com.sky22333.skyadb.diagnostics.DiagnosticFormatter
 import com.sky22333.skyadb.diagnostics.DiagnosticLog
 import com.sky22333.skyadb.diagnostics.DiagnosticModule
+import com.sky22333.skyadb.ui.components.AppCard
+import com.sky22333.skyadb.ui.components.AppListPage
+import com.sky22333.skyadb.ui.components.AppSymbols
+import com.sky22333.skyadb.ui.components.CardSegment
+import com.sky22333.skyadb.ui.components.TopBarAction
 import com.sky22333.skyadb.ui.components.EmptyState
 import com.sky22333.skyadb.ui.components.SectionHeader
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
-import com.sky22333.skyadb.ui.theme.AppDimens
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun DiagnosticLogScreen(
@@ -50,7 +45,7 @@ fun DiagnosticLogScreen(
     onBackClick: () -> Unit,
     viewModel: DiagnosticLogViewModel = viewModel(),
 ) {
-    val logs by viewModel.logs.collectAsState()
+    val logs by viewModel.logs.collectAsStateWithLifecycle()
     val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -64,9 +59,8 @@ fun DiagnosticLogScreen(
         onClearClick = viewModel::clear,
         onCopyClick = {
             coroutineScope.launch {
-                clipboard.setClipEntry(
-                    ClipEntry(ClipData.newPlainText(clipLabel, viewModel.copyText(logs))),
-                )
+                val text = withContext(Dispatchers.Default) { viewModel.copyText(logs) }
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(clipLabel, text)))
                 Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
             }
         },
@@ -81,50 +75,50 @@ private fun DiagnosticLogContent(
     onClearClick: () -> Unit,
     onCopyClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = stringResource(R.string.settings_diagnostics_title),
-            navigationIcon = {
-                IconButton(onClick = onBackClick) {
-                    Icon(MiuixIcons.Back, contentDescription = stringResource(R.string.action_back))
-                }
-            },
-            actions = {
-                IconButton(onClick = onCopyClick, enabled = logs.isNotEmpty()) {
-                    Icon(MiuixIcons.Copy, contentDescription = stringResource(R.string.syslog_copy_desc))
-                }
-                IconButton(onClick = onClearClick, enabled = logs.isNotEmpty()) {
-                    Icon(MiuixIcons.Clear, contentDescription = stringResource(R.string.syslog_clear_desc))
-                }
-            },
-        )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = AppDimens.ScreenPadding,
-                top = AppDimens.ScreenPadding,
-                end = AppDimens.ScreenPadding,
-                bottom = AppDimens.ScreenPadding + bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
-        ) {
-            item {
-                SectionHeader(
-                    title = stringResource(R.string.diagnostics_recent_errors_title),
-                    description = stringResource(R.string.diagnostics_count_format, logs.size),
-                )
-            }
-            if (logs.isEmpty()) {
-                item {
+    AppListPage(
+        title = stringResource(R.string.settings_diagnostics_title),
+        onBack = onBackClick,
+        bottomPadding = bottomPadding,
+        actions = {
+            TopBarAction(
+                icon = AppSymbols.Copy,
+                contentDescription = stringResource(R.string.syslog_copy_desc),
+                onClick = onCopyClick,
+                enabled = logs.isNotEmpty(),
+            )
+            TopBarAction(
+                icon = AppSymbols.Clear,
+                contentDescription = stringResource(R.string.syslog_clear_desc),
+                onClick = onClearClick,
+                enabled = logs.isNotEmpty(),
+            )
+        },
+    ) {
+        item(key = "header") {
+            SectionHeader(
+                title = stringResource(R.string.diagnostics_recent_errors_title),
+                description = stringResource(R.string.diagnostics_count_format, logs.size),
+            )
+        }
+        if (logs.isEmpty()) {
+            item(key = "empty") {
+                AppCard {
                     EmptyState(
                         title = stringResource(R.string.diagnostics_empty_title),
                         message = stringResource(R.string.diagnostics_empty_message),
                     )
                 }
-            } else {
-                items(logs, key = { it.id }) { log ->
-                    DiagnosticLogRow(log)
+            }
+        } else {
+            logs.forEachIndexed { index, log ->
+                item(key = log.id, contentType = "diagnostic-log") {
+                    CardSegment(
+                        isFirst = index == 0,
+                        isLast = index == logs.lastIndex,
+                        contentPadding = PaddingValues(16.dp),
+                    ) {
+                        DiagnosticLogRow(log)
+                    }
                 }
             }
         }
@@ -135,11 +129,12 @@ private fun DiagnosticLogContent(
 private fun DiagnosticLogRow(log: DiagnosticLog) {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             text = "${stringResource(log.module.labelRes)} · ${log.operation}",
-            style = MiuixTheme.textStyles.subtitle,
+            style = MiuixTheme.textStyles.headline1,
+            fontWeight = FontWeight.Medium,
         )
         log.target?.let {
             Text(
@@ -176,7 +171,7 @@ private fun DiagnosticLogRow(log: DiagnosticLog) {
 @Preview(name = "诊断日志", showBackground = true, widthDp = 390)
 @Composable
 private fun DiagnosticLogContentPreview() {
-    AdbManagerTheme() {
+    AdbManagerTheme {
         DiagnosticLogContent(
             logs = listOf(
                 DiagnosticLog(

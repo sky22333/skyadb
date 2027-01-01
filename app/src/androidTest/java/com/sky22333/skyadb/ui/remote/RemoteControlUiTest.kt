@@ -3,10 +3,13 @@ package com.sky22333.skyadb.ui.remote
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
@@ -22,6 +25,7 @@ import com.sky22333.skyadb.i18n.appString
 import com.sky22333.skyadb.model.OperationStatus
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.basic.Scaffold
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
@@ -117,18 +121,37 @@ class RemoteControlUiTest {
                             assertFalse("$key overlaps $other", rect.overlaps(otherRect))
                         }
                 }
+                // Groups must stay visually separated instead of cramming into the top or touching.
+                if (height >= 480 && width != 640) {
+                    val powerBottom =
+                        listOf(RemoteKey.Wakeup, RemoteKey.Power, RemoteKey.Sleep).maxOf { keyBounds.getValue(it).bottom }
+                    val navTop =
+                        listOf(RemoteKey.Back, RemoteKey.Home, RemoteKey.Menu).minOf { keyBounds.getValue(it).top }
+                    val topGap = keyBounds.getValue(RemoteKey.Up).top - powerBottom
+                    val bottomGap = navTop - keyBounds.getValue(RemoteKey.Down).bottom
+                    assertTrue("Top group gap too small in $width x $height: $topGap", topGap >= 8f)
+                    assertTrue("Bottom group gap too small in $width x $height: $bottomGap", bottomGap >= 8f)
+                }
             }
             // Verify feedback cannot move keys, and the full error remains accessible.
             val status = mutableStateOf<OperationStatus>(OperationStatus.Idle)
             instrumentation.runOnMainSync {
                 resumed.setContent {
                     AdbManagerTheme {
-                        RemoteControlContent(
-                            bottomPadding = 24.dp,
-                            uiState = RemoteControlUiState(status.value),
-                            onBackClick = {},
-                            onKeyClick = {},
-                        )
+                        // The app hosts dialogs in its root Scaffold; mirror that here so the
+                        // error dialog has a visible popup host.
+                        Scaffold(
+                            modifier = Modifier.fillMaxSize(),
+                            containerColor = Color.Transparent,
+                            contentWindowInsets = WindowInsets(0),
+                        ) { _ ->
+                            RemoteControlContent(
+                                bottomPadding = 24.dp,
+                                uiState = RemoteControlUiState(status.value),
+                                onBackClick = {},
+                                onKeyClick = {},
+                            )
+                        }
                     }
                 }
             }

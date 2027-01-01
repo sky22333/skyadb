@@ -52,7 +52,10 @@ class AiInterruptedStreamTest {
             vm.saveConfig(config)
             withTimeout(10000) { vm.uiState.first { it.config == config } }
             assertTrue(vm.send("test"))
-            withTimeout(20000) { vm.uiState.first { it.busy && it.messages.any { m -> m.text.contains("PARTIAL_OUTPUT") } } }
+            // Live chunks are published through the isolated streaming flow so token updates do
+            // not copy the whole message list; only the selected bubble observes them.
+            withTimeout(20000) { vm.streaming.first { it != null && it.text.contains("PARTIAL_OUTPUT") } }
+            assertTrue(vm.uiState.value.busy)
             vm.stop()
             val done = withTimeout(10000) { vm.uiState.first { !it.busy } }
             val expected = "PARTIAL_OUTPUT\n\n${appString(R.string.ai_response_interrupted)}"

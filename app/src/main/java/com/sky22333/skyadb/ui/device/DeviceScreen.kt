@@ -1,72 +1,70 @@
 package com.sky22333.skyadb.ui.device
 
-import com.sky22333.skyadb.ui.components.AppIcons
-
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ScreenMirroring
-import top.yukonga.miuix.kmp.icon.extended.ScreenCapture
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Folder
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar as TopAppBar
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.adb.AdbSessionKind
 import com.sky22333.skyadb.model.ConnectionState
-import com.sky22333.skyadb.model.DeviceInfo
 import com.sky22333.skyadb.model.OperationStatus
 import com.sky22333.skyadb.model.RebootMode
-import com.sky22333.skyadb.ui.components.PopupAnchor
+import com.sky22333.skyadb.ui.components.AppCard
+import com.sky22333.skyadb.ui.components.AppIcons
+import com.sky22333.skyadb.ui.components.AppListPage
+import com.sky22333.skyadb.ui.components.AppStatusBadge
+import com.sky22333.skyadb.ui.components.AppSymbols
+import com.sky22333.skyadb.ui.components.OperationStatusView
+import com.sky22333.skyadb.ui.components.QuickAction
+import com.sky22333.skyadb.ui.components.QuickActionSection
+import com.sky22333.skyadb.ui.components.TopBarAction
+import com.sky22333.skyadb.ui.components.rememberDialogMounted
+import com.sky22333.skyadb.ui.theme.AdbManagerTheme
+import com.sky22333.skyadb.ui.theme.AppDimens
+import com.sky22333.skyadb.ui.theme.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
-import com.sky22333.skyadb.ui.components.AppStatusBadge
-import com.sky22333.skyadb.ui.components.Button
-import top.yukonga.miuix.kmp.window.WindowDialog
-import com.sky22333.skyadb.ui.components.SectionHeader
-import com.sky22333.skyadb.ui.components.ToolActionEntry
-import com.sky22333.skyadb.ui.theme.AppDimens
-import com.sky22333.skyadb.ui.theme.AdbManagerTheme
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.squircle.squircleBackground
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun DeviceScreen(
@@ -103,7 +101,12 @@ fun DeviceScreen(
         onReboot = viewModel::reboot,
         onFastbootAction = { fastbootPanel = it },
     )
-    FastbootActions(panel = fastbootPanel, currentSlot = uiState.fastbootSummary?.values?.get("current-slot"), onClosed = { fastbootPanel = null }, onRefresh = viewModel::refreshDeviceInfo)
+    FastbootActions(
+        panel = fastbootPanel,
+        currentSlot = uiState.fastbootSummary?.values?.get("current-slot"),
+        onClosed = { fastbootPanel = null },
+        onRefresh = viewModel::refreshDeviceInfo,
+    )
 }
 
 @Composable
@@ -130,179 +133,345 @@ internal fun DeviceContent(
     }
     val infoLabel = stringResource(R.string.section_system_info)
     val rebootLabel = stringResource(R.string.fastboot_reboot_to)
+    val connected = uiState.connectionState == ConnectionState.Connected
+    // Menus render in place and need a full-page BoxScope host shared with their anchor button.
+    val rebootAnchor = rememberGlassPopupAnchor()
+    var rebootExpanded by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = stringResource(R.string.device_details_title),
-            color = MiuixTheme.colorScheme.background,
-            actions = {
-                IconButton(
-                    onClick = onRefreshClick,
-                    enabled = !uiState.refreshing && uiState.connectionState == ConnectionState.Connected,
-                    modifier = Modifier.size(36.dp),
-                ) {
-                    if (uiState.refreshing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = MiuixIcons.Refresh,
-                            contentDescription = stringResource(R.string.device_refresh_info_desc),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            },
-        )
+    Box(Modifier.fillMaxSize()) {
+    AppListPage(
+        title = stringResource(R.string.device_details_title),
+        bottomPadding = bottomPadding,
+        actions = {
+            TopBarAction(
+                icon = AppSymbols.Refresh,
+                contentDescription = stringResource(R.string.device_refresh_info_desc),
+                onClick = onRefreshClick,
+                enabled = connected && !uiState.refreshing,
+                loading = uiState.refreshing && connected,
+            )
+        },
+    ) {
+        item(key = "header") {
+            DeviceHeroCard(
+                uiState = uiState,
+                connected = connected,
+                infoLabel = infoLabel,
+                rebootLabel = rebootLabel,
+                rebootAnchor = rebootAnchor,
+                onRebootMenuClick = { rebootExpanded = true },
+                onOpenInfo = {
+                    showInfo = true
+                    onRefreshClick()
+                },
+                onReboot = onReboot,
+            )
+        }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = AppDimens.ScreenPadding,
-                top = AppDimens.ScreenPadding,
-                end = AppDimens.ScreenPadding,
-                bottom = AppDimens.ScreenPadding + bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
-        ) {
-            item {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(modifier = Modifier.weight(1f).then(
-                            if (uiState.connectionState == ConnectionState.Connected) Modifier.clickable(role = Role.Button, onClickLabel = infoLabel) {
-                                showInfo = true
+        if (uiState.sessionKind == AdbSessionKind.UsbFastboot) {
+            item(key = "fb-images") {
+                QuickActionSection(
+                    title = stringResource(R.string.fb_images),
+                    actions = listOf(
+                        QuickAction(
+                            icon = AppSymbols.Install,
+                            title = stringResource(R.string.fb_flash),
+                            summary = stringResource(R.string.fb_flash_summary),
+                            onClick = { onFastbootAction(FastbootPanel.Flash) },
+                        ),
+                        QuickAction(
+                            icon = AppSymbols.Power,
+                            title = stringResource(R.string.fb_boot),
+                            summary = stringResource(R.string.fb_boot_summary),
+                            onClick = { onFastbootAction(FastbootPanel.Boot) },
+                        ),
+                        QuickAction(
+                            icon = AppSymbols.Folder,
+                            title = stringResource(R.string.fb_archive),
+                            summary = stringResource(R.string.fb_archive_summary),
+                            onClick = { onFastbootAction(FastbootPanel.Archive) },
+                        ),
+                    ),
+                )
+            }
+            item(key = "fb-device") {
+                QuickActionSection(
+                    title = stringResource(R.string.fb_device),
+                    actions = listOf(
+                        QuickAction(
+                            icon = AppSymbols.GridView,
+                            title = stringResource(R.string.fb_slot),
+                            summary = stringResource(R.string.fb_slot_summary),
+                            onClick = {
+                                onFastbootAction(FastbootPanel.Slot)
                                 onRefreshClick()
-                            } else Modifier
-                        )) {
-                            Text(
-                                text = uiState.deviceName,
-                                style = MiuixTheme.textStyles.title3,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = stringResource(R.string.device_connect_hint),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                style = MiuixTheme.textStyles.body2,
-                            )
-                        }
-                        if (uiState.connectionState == ConnectionState.Connected && !uiState.rebooting) {
-                            val entries = DropdownEntry(RebootMode.entries.map { mode ->
-                                DropdownItem(text = stringResource(mode.label), onClick = { onReboot(mode) })
-                            })
-                            PopupAnchor {
-                                OverlayIconDropdownMenu(entry = entries, modifier = Modifier.semantics { contentDescription = rebootLabel }) {
-                                    AppStatusBadge(state = uiState.connectionState)
-                                }
-                            }
-                        } else {
-                            AppStatusBadge(state = uiState.connectionState)
-                        }
-                    }
-                }
+                            },
+                        ),
+                        QuickAction(
+                            icon = AppIcons.Terminal,
+                            title = stringResource(R.string.fastboot_console_title),
+                            summary = stringResource(R.string.fb_console_summary),
+                            onClick = onShellClick,
+                        ),
+                    ),
+                )
             }
+        } else {
+            item(key = "quick-apps") {
+                QuickActionSection(
+                    title = stringResource(R.string.section_group_apps),
+                    actions = listOf(
+                        QuickAction(
+                            icon = AppSymbols.GridView,
+                            title = stringResource(R.string.action_apps),
+                            summary = stringResource(R.string.device_tile_apps_summary),
+                            onClick = onAppsClick,
+                        ),
+                        QuickAction(
+                            icon = AppIcons.DeviceApps,
+                            title = stringResource(R.string.nav_local_apps),
+                            summary = stringResource(R.string.device_tile_local_apps_summary),
+                            onClick = onLocalAppsClick,
+                        ),
+                        QuickAction(
+                            icon = AppSymbols.Install,
+                            title = stringResource(R.string.action_install_apk),
+                            summary = stringResource(R.string.device_tile_install_summary),
+                            onClick = onInstallClick,
+                        ),
+                        QuickAction(
+                            icon = AppSymbols.Download,
+                            title = stringResource(R.string.action_download_online),
+                            summary = stringResource(R.string.device_tile_download_summary),
+                            onClick = onDownloadClick,
+                        ),
+                    ),
+                )
+            }
+            item(key = "quick-files") {
+                QuickActionSection(
+                    title = stringResource(R.string.section_group_files_screen),
+                    actions = listOf(
+                        QuickAction(
+                            icon = AppSymbols.Folder,
+                            title = stringResource(R.string.action_file_manage),
+                            summary = stringResource(R.string.device_tile_files_summary),
+                            onClick = onFilesClick,
+                        ),
+                        QuickAction(
+                            icon = AppSymbols.ScreenCapture,
+                            title = stringResource(R.string.nav_screenshot),
+                            summary = stringResource(R.string.device_tile_screenshot_summary),
+                            onClick = onScreenshotClick,
+                        ),
+                        QuickAction(
+                            icon = AppSymbols.ScreenMirroring,
+                            title = stringResource(R.string.action_mirror),
+                            summary = stringResource(R.string.device_tile_mirror_summary),
+                            onClick = onMirrorClick,
+                        ),
+                        QuickAction(
+                            icon = AppIcons.Remote,
+                            title = stringResource(R.string.action_remote),
+                            summary = stringResource(R.string.device_tile_remote_summary),
+                            onClick = onRemoteClick,
+                        ),
+                    ),
+                )
+            }
+            item(key = "quick-debug") {
+                QuickActionSection(
+                    title = stringResource(R.string.section_group_debug),
+                    actions = listOf(
+                        QuickAction(
+                            icon = AppIcons.Terminal,
+                            title = stringResource(R.string.nav_shell),
+                            summary = stringResource(R.string.device_tile_shell_summary),
+                            onClick = onShellClick,
+                        ),
+                        QuickAction(
+                            icon = AppSymbols.Notes,
+                            title = stringResource(R.string.action_system_log),
+                            summary = stringResource(R.string.device_tile_logs_summary),
+                            onClick = onLogsClick,
+                        ),
+                    ),
+                )
+            }
+        }
 
-            if (uiState.rebootStatus != OperationStatus.Idle) {
-                item { DeviceRefreshStatus(status = uiState.rebootStatus) }
-            }
-            if (uiState.sessionKind == AdbSessionKind.UsbFastboot) {
-                item { SectionHeader(title = stringResource(R.string.fb_images)) }
-                item {
-                    ActionGrid(listOf(
-                        QuickActionSpec(stringResource(R.string.fb_flash), AppIcons.Install) { onFastbootAction(FastbootPanel.Flash) },
-                        QuickActionSpec(stringResource(R.string.fb_boot), AppIcons.Power) { onFastbootAction(FastbootPanel.Boot) },
-                        QuickActionSpec(stringResource(R.string.fb_archive), MiuixIcons.Folder) { onFastbootAction(FastbootPanel.Archive) },
-                    ), columns = 3)
+        if (!showInfo && uiState.refreshStatus is OperationStatus.Failed) {
+            item(key = "refresh-error") {
+                AppCard(insideMargin = PaddingValues(16.dp)) {
+                    OperationStatusView(status = uiState.refreshStatus)
                 }
-                item { SectionHeader(title = stringResource(R.string.fb_device)) }
-                item {
-                    ActionGrid(listOf(
-                        QuickActionSpec(stringResource(R.string.fb_slot), MiuixIcons.GridView) { onFastbootAction(FastbootPanel.Slot); onRefreshClick() },
-                        QuickActionSpec(stringResource(R.string.fastboot_console_title), AppIcons.Terminal, onShellClick),
-                    ))
-                }
-            } else {
-                item { SectionHeader(title = stringResource(R.string.section_quick_actions)) }
-                item {
-                    QuickActionGrid(
-                        onAppsClick = onAppsClick,
-                        onLocalAppsClick = onLocalAppsClick,
-                        onInstallClick = onInstallClick,
-                        onDownloadClick = onDownloadClick,
-                        onFilesClick = onFilesClick,
-                        onScreenshotClick = onScreenshotClick,
-                        onShellClick = onShellClick,
-                        onRemoteClick = onRemoteClick,
-                        onMirrorClick = onMirrorClick,
-                        onLogsClick = onLogsClick,
-                    )
-                }
-            }
-
-            if (!showInfo && uiState.refreshStatus is OperationStatus.Failed) {
-                item { DeviceRefreshStatus(status = uiState.refreshStatus) }
             }
         }
     }
+    val rebootEntries = DropdownEntry(
+        RebootMode.entries.map { mode ->
+            DropdownItem(text = stringResource(mode.label), onClick = { onReboot(mode) })
+        },
+    )
+    GlassIconDropdownMenu(
+        show = rebootExpanded,
+        onDismissRequest = { rebootExpanded = false },
+        anchor = rebootAnchor,
+        anchorContent = {
+            Icon(
+                imageVector = AppSymbols.Power,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+            )
+        },
+        entry = rebootEntries,
+        backdrop = LocalPageBackdrop.current,
+    )
+    }
     DeviceInfoDialog(
-        visible = showInfo && uiState.connectionState == ConnectionState.Connected,
+        visible = showInfo && connected,
         uiState = uiState,
         onDismiss = { showInfo = false },
     )
 }
 
 @Composable
-private fun DeviceRefreshStatus(status: OperationStatus) {
-    when (status) {
-        OperationStatus.Idle -> Unit
-        is OperationStatus.Running -> Text(
-            text = status.text,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            style = MiuixTheme.textStyles.footnote1,
-        )
-        is OperationStatus.Success -> Text(
-            text = status.text,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            style = MiuixTheme.textStyles.footnote1,
-        )
-        is OperationStatus.Failed -> Text(
-            text = stringResource(R.string.device_status_error_format, status.text, status.suggestion),
-            color = MiuixTheme.colorScheme.error,
-            style = MiuixTheme.textStyles.footnote1,
-        )
+private fun DeviceHeroCard(
+    uiState: DeviceUiState,
+    connected: Boolean,
+    infoLabel: String,
+    rebootLabel: String,
+    rebootAnchor: GlassPopupAnchor,
+    onRebootMenuClick: () -> Unit,
+    onOpenInfo: () -> Unit,
+    onReboot: (RebootMode) -> Unit,
+) {
+    val statusTint = if (connected) {
+        MiuixTheme.colorScheme.primary
+    } else {
+        MiuixTheme.colorScheme.onSurfaceVariantSummary
+    }
+    AppCard(onClick = if (connected) onOpenInfo else null) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .squircleBackground(
+                            color = if (connected) {
+                                MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            } else {
+                                MiuixTheme.colorScheme.surfaceContainerHigh
+                            },
+                            cornerRadius = 14.dp,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = AppSymbols.Device,
+                        contentDescription = null,
+                        modifier = Modifier.size(26.dp),
+                        tint = statusTint,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = uiState.deviceName,
+                        style = MiuixTheme.textStyles.title3,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (connected) R.string.device_connect_hint else R.string.device_disconnected_hint,
+                        ),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = MiuixTheme.textStyles.footnote1,
+                    )
+                }
+                if (connected) {
+                    if (!uiState.rebooting) {
+                        GlassIconButton(
+                            onClick = onRebootMenuClick,
+                            size = 40.dp,
+                            backdrop = LocalPageBackdrop.current,
+                            modifier = Modifier
+                                .glassPopupAnchor(rebootAnchor, cornerRadius = 20.dp)
+                                .semantics { contentDescription = rebootLabel },
+                        ) {
+                            Icon(
+                                imageVector = AppSymbols.Power,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    AppStatusBadge(state = uiState.connectionState)
+                }
+            }
+            if (uiState.rebootStatus != OperationStatus.Idle) {
+                OperationStatusView(
+                    status = uiState.rebootStatus,
+                    showProgress = false,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun DeviceInfoDialog(visible: Boolean, uiState: DeviceUiState, onDismiss: () -> Unit) {
-    WindowDialog(
+    val host = rememberDialogMounted(visible.takeIf { it })
+    if (!host.mounted) return
+    GlassDialog(
         show = visible,
         onDismissRequest = onDismiss,
+        onDismissFinished = host::finish,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(R.string.section_system_info),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.DialogGap),
+        ) {
+            OperationStatusView(status = uiState.refreshStatus, showProgress = false)
             if (uiState.sessionKind == AdbSessionKind.UsbFastboot) {
-                DeviceRefreshStatus(uiState.refreshStatus)
-                val labels = listOf(R.string.fastboot_product, R.string.fastboot_serial, R.string.fastboot_bootloader_version, R.string.fastboot_slot, R.string.fastboot_mode)
+                val labels = listOf(
+                    R.string.fastboot_product,
+                    R.string.fastboot_serial,
+                    R.string.fastboot_bootloader_version,
+                    R.string.fastboot_slot,
+                    R.string.fastboot_mode,
+                )
                 val unavailable = stringResource(R.string.fastboot_not_provided)
                 com.sky22333.skyadb.model.FastbootDeviceSummary.Variables.zip(labels).forEach { (key, label) ->
                     val raw = uiState.fastbootSummary?.values?.get(key)
-                    val value = if (key == "is-userspace") when (raw) { "yes" -> "fastbootd"; "no" -> "Bootloader"; else -> unavailable } else raw ?: unavailable
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(stringResource(label), modifier = Modifier.weight(1f), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.body2)
-                        Text(value, modifier = Modifier.weight(1f), textAlign = TextAlign.End, style = MiuixTheme.textStyles.body2)
+                    val value = if (key == "is-userspace") {
+                        when (raw) {
+                            "yes" -> "fastbootd"
+                            "no" -> "Bootloader"
+                            else -> unavailable
+                        }
+                    } else {
+                        raw ?: unavailable
                     }
+                    InfoRow(stringResource(label), value)
                 }
             } else {
-                DeviceRefreshStatus(uiState.refreshStatus)
                 val rows = listOf(
                     stringResource(R.string.device_info_brand) to uiState.info.brand,
                     stringResource(R.string.device_info_manufacturer) to uiState.info.manufacturer,
@@ -316,124 +485,52 @@ private fun DeviceInfoDialog(visible: Boolean, uiState: DeviceUiState, onDismiss
                     stringResource(R.string.device_info_resolution) to uiState.info.resolution,
                     stringResource(R.string.device_info_battery) to uiState.info.battery,
                 )
-                Column(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    rows.forEach { (label, value) ->
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text(label, modifier = Modifier.weight(1f), color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.body2)
-                            Text(value, modifier = Modifier.weight(1f), textAlign = TextAlign.End, style = MiuixTheme.textStyles.body2)
-                        }
-                    }
-                }
+                rows.forEach { (label, value) -> InfoRow(label, value) }
             }
-            Button(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.action_confirm))
-            }
+        }
+        Spacer(modifier = Modifier.padding(top = 12.dp))
+        GlassDialogButton(
+            onClick = onDismiss,
+            role = GlassDialogButtonRole.Primary,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.action_confirm),
+                style = MiuixTheme.textStyles.button,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
 
 @Composable
-private fun QuickActionGrid(
-    onAppsClick: () -> Unit,
-    onLocalAppsClick: () -> Unit,
-    onInstallClick: () -> Unit,
-    onDownloadClick: () -> Unit,
-    onFilesClick: () -> Unit,
-    onScreenshotClick: () -> Unit,
-    onShellClick: () -> Unit,
-    onRemoteClick: () -> Unit,
-    onMirrorClick: () -> Unit,
-    onLogsClick: () -> Unit,
-) {
-    val shellLabel = stringResource(R.string.nav_shell)
-    val actions = listOf(
-            QuickActionSpec(stringResource(R.string.action_apps), MiuixIcons.GridView, onAppsClick),
-            QuickActionSpec(stringResource(R.string.nav_local_apps), AppIcons.DeviceApps, onLocalAppsClick),
-            QuickActionSpec(stringResource(R.string.action_install_apk), AppIcons.Install, onInstallClick),
-            QuickActionSpec(stringResource(R.string.action_download_online), MiuixIcons.Download, onDownloadClick),
-            QuickActionSpec(stringResource(R.string.action_file_manage), MiuixIcons.Folder, onFilesClick),
-            QuickActionSpec(shellLabel, AppIcons.Terminal, onShellClick),
-            QuickActionSpec(stringResource(R.string.action_mirror), MiuixIcons.ScreenMirroring, onMirrorClick),
-            QuickActionSpec(stringResource(R.string.action_remote), AppIcons.Remote, onRemoteClick),
-            QuickActionSpec(stringResource(R.string.action_system_log), MiuixIcons.Notes, onLogsClick),
-            QuickActionSpec(stringResource(R.string.nav_screenshot), MiuixIcons.ScreenCapture, onScreenshotClick),
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            style = MiuixTheme.textStyles.body2,
         )
-
-    ActionGrid(actions)
-}
-
-@Composable
-private fun ActionGrid(actions: List<QuickActionSpec>, columns: Int = 2) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        actions.chunked(columns).forEach { rowActions ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                rowActions.forEach { action ->
-                    ToolActionEntry(
-                        title = action.label,
-                        icon = action.icon,
-                        onClick = action.onClick,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                repeat(columns - rowActions.size) { Spacer(modifier = Modifier.weight(1f)) }
-            }
-        }
+        Text(
+            text = value,
+            modifier = Modifier.weight(1f),
+            textAlign = TextAlign.End,
+            style = MiuixTheme.textStyles.body2,
+        )
     }
 }
-
-private data class QuickActionSpec(
-    val label: String,
-    val icon: ImageVector,
-    val onClick: () -> Unit,
-)
 
 @Preview(name = "设备详情 - 未连接", showBackground = true, widthDp = 390)
 @Composable
 private fun DeviceContentDisconnectedPreview() {
-    AdbManagerTheme() {
+    AdbManagerTheme {
         DeviceContent(
             uiState = DeviceUiState(),
-            onAppsClick = {},
-            onLocalAppsClick = {},
-            onInstallClick = {},
-            onDownloadClick = {},
-            onFilesClick = {},
-            onScreenshotClick = {},
-            onShellClick = {},
-            onRemoteClick = {},
-            onMirrorClick = {},
-            onLogsClick = {},
-            onRefreshClick = {},
-            onReboot = {},
-        )
-    }
-}
-
-@Preview(name = "设备详情 - 已连接", showBackground = true, widthDp = 390)
-@Composable
-private fun DeviceContentConnectedPreview() {
-    AdbManagerTheme() {
-        DeviceContent(
-            uiState = DeviceUiState(
-                deviceName = "客厅电视",
-                connectionState = ConnectionState.Connected,
-                sessionKind = AdbSessionKind.Wifi,
-                info = DeviceInfo(
-                    brand = "Google",
-                    model = "Android TV",
-                    androidVersion = "14",
-                    sdk = "34",
-                    abi = "arm64-v8a",
-                    resolution = "3840 x 2160",
-                    battery = "未知",
-                ),
-            ),
             onAppsClick = {},
             onLocalAppsClick = {},
             onInstallClick = {},

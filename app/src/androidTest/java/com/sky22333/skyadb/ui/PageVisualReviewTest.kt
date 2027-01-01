@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -41,9 +43,8 @@ class PageVisualReviewTest {
     @Test fun capturePages() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val automation = instrumentation.uiAutomation
-        fun shell(command: String) {
-            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
-        }
+        fun shell(command: String): String =
+            ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).bufferedReader().use { it.readText() }
         val host = InstrumentationRegistry.getArguments().getString("reviewHost")
         val savedRecentDevices = if (host != null) runBlocking { AppServices.recentDeviceStore.devices.first() } else null
         val directory = File(instrumentation.targetContext.getExternalFilesDir(null), if (host == null) "visual-review" else "visual-review-connected").apply { mkdirs() }
@@ -57,7 +58,10 @@ class PageVisualReviewTest {
             if (compose.onAllNodes(hasText(label)).fetchSemanticsNodes().isEmpty()) {
                 compose.onAllNodes(hasScrollToIndexAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).onLast().performScrollToNode(hasText(label))
             }
-            compose.onNodeWithText(label).performScrollTo().performClick()
+            // Trigger the node's own click action instead of injecting a touch: tiles near the
+            // bottom of a tab scroll just under the floating navigation bar, where a raw touch
+            // would select a bar item instead.
+            compose.onNodeWithText(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         }
         fun back() { shell("input keyevent KEYCODE_BACK"); compose.waitForIdle() }
         shell("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
@@ -69,9 +73,9 @@ class PageVisualReviewTest {
                 assertTrue("ADB connection failed: $result", result is AdbOperationResult.Success)
             }
             capture("01-home")
-            compose.onNodeWithContentDescription(appString(R.string.action_wireless_pairing)).performClick(); capture("02-pairing")
+            compose.onNodeWithText(appString(R.string.home_pair_action)).performClick(); capture("02-pairing")
             click(R.string.pairing_guide_title); capture("02-pairing-guide"); click(R.string.pairing_guide_title); back()
-            compose.onNodeWithContentDescription(appString(R.string.action_discover_devices)).performClick(); capture("03-discovery"); back()
+            compose.onNodeWithText(appString(R.string.home_discover_action)).performClick(); capture("03-discovery"); back()
             compose.onNodeWithText(appString(R.string.nav_settings)).performClick(); capture("04-settings")
             click(R.string.settings_mirror_quality_title); capture("04-settings-options"); back()
             click(R.string.settings_diagnostics_title); capture("05-diagnostics"); back()
@@ -107,7 +111,12 @@ class PageVisualReviewTest {
                             capture("12-shell-before-input")
                             compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
                             compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("getprop ro.build.version.sdk")
-                            shell("input keyevent KEYCODE_BACK")
+                            // Semantics text input does not always raise the IME; only send Back
+                            // when the keyboard is actually showing, otherwise it would navigate
+                            // away from the Shell page and a later Back would close the app.
+                            if (shell("dumpsys input_method").contains("mInputShown=true")) {
+                                shell("input keyevent KEYCODE_BACK")
+                            }
                             click(R.string.action_execute)
                             Thread.sleep(3_000)
                         }

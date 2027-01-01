@@ -5,6 +5,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -79,14 +80,22 @@ class FileActionsUiTest {
             assertEquals(file, renamed)
             compose.onNodeWithText(folder.name).performTouchInput { longClick() }
             compose.onNodeWithText(appString(R.string.files_transfer_to_other_desc)).assertDoesNotExist()
-            compose.onNodeWithText(appString(R.string.files_copy_name)).assertIsDisplayed()
-            instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK").close()
+            val copyName = appString(R.string.files_copy_name)
+            compose.onNodeWithText(copyName).assertIsDisplayed()
             compose.waitForIdle()
+            instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_BACK").close()
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(copyName).fetchSemanticsNodes().isEmpty() }
             compose.onNodeWithContentDescription(appString(R.string.files_more_actions)).performClick()
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText(appString(R.string.files_new_folder_desc)).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithText(appString(R.string.files_new_folder_desc)).performClick()
             compose.waitForIdle()
             assertEquals(true, newFolder)
             compose.onNodeWithContentDescription(appString(R.string.files_more_actions)).performClick()
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithText(appString(R.string.files_transfer_selected)).fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNodeWithText(appString(R.string.files_transfer_selected)).performClick()
             compose.waitForIdle()
             assertEquals(true, batchTransfer)

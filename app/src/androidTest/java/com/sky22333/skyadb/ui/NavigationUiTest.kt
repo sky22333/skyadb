@@ -1,5 +1,7 @@
 package com.sky22333.skyadb.ui
 
+import android.Manifest
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Environment
 import androidx.compose.ui.test.assertIsDisplayed
@@ -109,12 +111,12 @@ class NavigationUiTest {
         try {
             compose.onNodeWithText(appString(R.string.nav_settings)).performClick()
             compose.mainClock.advanceTimeBy(80)
-            compose.onNodeWithText(appString(R.string.home_manual_connect_title)).assertExists()
+            compose.onNodeWithText(appString(R.string.home_hero_disconnected)).assertExists()
             compose.onNodeWithText(appString(R.string.settings_default_port_title)).assertExists()
             compose.onNodeWithText(appString(R.string.nav_details)).performClick()
             compose.onNodeWithText(appString(R.string.nav_devices)).performClick()
             compose.mainClock.advanceTimeBy(1_000)
-            compose.onNodeWithText(appString(R.string.home_manual_connect_title)).assertIsDisplayed()
+            compose.onNodeWithText(appString(R.string.home_hero_disconnected)).assertIsDisplayed()
             compose.onNodeWithText(appString(R.string.settings_default_port_title)).assertDoesNotExist()
         } finally {
             compose.mainClock.autoAdvance = true
@@ -153,26 +155,31 @@ class NavigationUiTest {
 
     @Test
     fun switchingTabsPreservesInputAndPairingCanReturn() {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val automation = instrumentation.uiAutomation
+        // Pairing requests the Android 17 local network permission on first use; grant it so the
+        // system dialog does not cover the navigation flow under test.
+        if (Build.VERSION.SDK_INT >= 37) {
+            automation.grantRuntimePermission("com.sky22333.skyadb", Manifest.permission.ACCESS_LOCAL_NETWORK)
+        }
         fun shell(command: String) {
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
         }
         shell("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("192.168.1.99")
-        shell("input keyevent KEYCODE_BACK")
         compose.onNodeWithText(appString(R.string.nav_settings)).performClick()
         compose.onNodeWithText(appString(R.string.settings_default_port_title)).assertIsDisplayed()
         compose.onNodeWithText(appString(R.string.nav_devices)).performClick()
         compose.onNodeWithText("192.168.1.99").assertIsDisplayed()
-        compose.onNodeWithContentDescription(appString(R.string.action_wireless_pairing)).performClick()
+        compose.onNodeWithText(appString(R.string.home_pair_action)).performClick()
         compose.onNodeWithText(appString(R.string.pairing_info_title)).assertIsDisplayed()
         shell("input keyevent KEYCODE_BACK")
         compose.onNodeWithText("192.168.1.99").assertIsDisplayed()
     }
 
     @Test
-    fun filePathTitleStillOpensJumpDialog() {
+    fun filePathBarOpensJumpDialog() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         ParcelFileDescriptor.AutoCloseInputStream(
             automation.executeShellCommand("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")

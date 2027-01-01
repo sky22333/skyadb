@@ -1,44 +1,24 @@
 package com.sky22333.skyadb.ui.logs
 
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import android.content.ClipData
 import android.widget.Toast
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import com.sky22333.skyadb.ui.components.FlatTabRow
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import com.sky22333.skyadb.ui.components.TextField
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar as TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -48,14 +28,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sky22333.skyadb.R
-import com.sky22333.skyadb.model.OperationStatus
+import com.sky22333.skyadb.ui.components.AppCard
+import com.sky22333.skyadb.ui.components.AppListPage
+import com.sky22333.skyadb.ui.components.AppSymbols
+import com.sky22333.skyadb.ui.components.CardSegment
+import com.sky22333.skyadb.ui.components.TopBarAction
 import com.sky22333.skyadb.ui.components.EmptyState
+import com.sky22333.skyadb.ui.components.FlatTabRow
+import com.sky22333.skyadb.ui.components.OperationStatusView
 import com.sky22333.skyadb.ui.components.SectionHeader
+import com.sky22333.skyadb.ui.components.TextField
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
-import com.sky22333.skyadb.ui.theme.AppDimens
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SystemLogScreen(
@@ -78,8 +70,8 @@ fun SystemLogScreen(
         onClearClick = viewModel::clearLogs,
         onCopyClick = {
             coroutineScope.launch {
-                val clipData = ClipData.newPlainText(clipLabel, buildLogCopyText(uiState))
-                clipboard.setClipEntry(ClipEntry(clipData))
+                val text = withContext(Dispatchers.Default) { buildLogCopyText(uiState) }
+                clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(clipLabel, text)))
                 Toast.makeText(context, copiedToast, Toast.LENGTH_SHORT).show()
             }
         },
@@ -102,108 +94,97 @@ internal fun SystemLogContent(
     onLineLimitSelected: (Int) -> Unit,
 ) {
     val filteredLogs = remember(uiState.logs, uiState.level, uiState.query) { uiState.filteredLogs }
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = stringResource(R.string.syslog_title),
-            navigationIcon = {
-                IconButton(onClick = onBackClick) {
-                    Icon(MiuixIcons.Back, contentDescription = stringResource(R.string.action_back))
-                }
-            },
-            actions = {
-                IconButton(
-                    onClick = onCopyClick,
-                    enabled = filteredLogs.isNotEmpty(),
-                ) {
-                    Icon(MiuixIcons.Copy, contentDescription = stringResource(R.string.syslog_copy_desc))
-                }
-                IconButton(onClick = onClearClick, enabled = uiState.logs.isNotEmpty()) {
-                    Icon(MiuixIcons.Clear, contentDescription = stringResource(R.string.syslog_clear_desc))
-                }
-                IconButton(onClick = onRefreshClick, enabled = !uiState.loading) {
-                    Icon(MiuixIcons.Refresh, contentDescription = stringResource(R.string.syslog_refresh_desc))
-                }
-            },
-        )
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = AppDimens.ScreenPadding,
-                top = AppDimens.CompactGap,
-                end = AppDimens.ScreenPadding,
-                bottom = AppDimens.ScreenPadding + bottomPadding,
-            ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(AppDimens.CompactGap)) {
-                    LogFilters(
-                        uiState = uiState,
-                        onQueryChanged = onQueryChanged,
-                        onLevelSelected = onLevelSelected,
-                        onLineLimitSelected = onLineLimitSelected,
-                    )
-                    if (uiState.status !is OperationStatus.Idle) {
-                        LogStatus(uiState.status, uiState.loading)
-                    }
-                    SectionHeader(
-                        title = stringResource(R.string.syslog_content_title),
-                        trailing = {
-                            Text(
-                                text = stringResource(R.string.syslog_content_desc_format, filteredLogs.size, uiState.logs.size),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                style = MiuixTheme.textStyles.footnote1,
-                            )
-                        },
-                    )
-                }
+    val visibleLogs = remember(filteredLogs) { filteredLogs.takeLast(MaxDisplayLogs) }
+    // Keys follow line content (hash + occurrence) instead of list index: appending new log lines
+    // shifts indexes and previously made every visible row a new key, losing expansion state and
+    // forcing LazyColumn to rebuild all rows.
+    val visibleKeys = remember(visibleLogs) {
+        val seen = HashMap<Int, Int>()
+        visibleLogs.map { line ->
+            val hash = line.hashCode()
+            "${hash}-${seen.merge(hash, 1, Int::plus) ?: 1}"
+        }
+    }
+    AppListPage(
+        title = stringResource(R.string.syslog_title),
+        onBack = onBackClick,
+        bottomPadding = bottomPadding,
+        actions = {
+            TopBarAction(
+                icon = AppSymbols.Copy,
+                contentDescription = stringResource(R.string.syslog_copy_desc),
+                onClick = onCopyClick,
+                enabled = filteredLogs.isNotEmpty(),
+            )
+            TopBarAction(
+                icon = AppSymbols.Clear,
+                contentDescription = stringResource(R.string.syslog_clear_desc),
+                onClick = onClearClick,
+                enabled = uiState.logs.isNotEmpty(),
+            )
+            TopBarAction(icon = AppSymbols.Refresh, contentDescription = stringResource(R.string.syslog_refresh_desc), onClick = onRefreshClick, enabled = !uiState.loading)
+        },
+    ) {
+        item(key = "filters") {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TextField(
+                    value = uiState.query,
+                    onValueChange = onQueryChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.syslog_keyword_label),
+                    singleLine = true,
+                )
+                FlatTabRow(
+                    tabs = LogLineLimits.map(Int::toString),
+                    selectedTabIndex = LogLineLimits.indexOf(uiState.lineLimit),
+                    onTabSelected = { onLineLimitSelected(LogLineLimits[it]) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FlatTabRow(
+                    tabs = LogLevels.map { if (it == LogLevelAll) stringResource(R.string.logs_level_all) else it },
+                    selectedTabIndex = LogLevels.indexOf(uiState.level),
+                    onTabSelected = { onLevelSelected(LogLevels[it]) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OperationStatusView(status = uiState.status, showProgress = uiState.loading)
             }
-            if (filteredLogs.isEmpty()) {
-                item {
+        }
+        item(key = "content-header") {
+            SectionHeader(
+                title = stringResource(R.string.syslog_content_title),
+                trailing = {
+                    Text(
+                        text = stringResource(R.string.syslog_content_desc_format, filteredLogs.size, uiState.logs.size),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = MiuixTheme.textStyles.footnote1,
+                    )
+                },
+            )
+        }
+        if (filteredLogs.isEmpty()) {
+            item(key = "empty") {
+                AppCard {
                     EmptyState(
                         title = stringResource(R.string.syslog_empty_title),
                         message = stringResource(R.string.syslog_empty_message),
                     )
                 }
-            } else {
-                items(filteredLogs.takeLast(MaxDisplayLogs)) { line ->
-                    LogLine(line = line)
+            }
+        } else {
+            visibleLogs.forEachIndexed { index, line ->
+                item(key = visibleKeys[index], contentType = "log-line") {
+                    CardSegment(
+                        isFirst = index == 0,
+                        isLast = index == visibleLogs.lastIndex,
+                    ) {
+                        LogLine(line = line)
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun LogFilters(
-    uiState: SystemLogUiState,
-    onQueryChanged: (String) -> Unit,
-    onLevelSelected: (String) -> Unit,
-    onLineLimitSelected: (Int) -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        TextField(
-            value = uiState.query,
-            onValueChange = onQueryChanged,
-            modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.syslog_keyword_label),
-            singleLine = true,
-        )
-
-        FlatTabRow(
-            tabs = LogLineLimits.map(Int::toString),
-            selectedTabIndex = LogLineLimits.indexOf(uiState.lineLimit),
-            onTabSelected = { onLineLimitSelected(LogLineLimits[it]) },
-        )
-        FlatTabRow(
-            tabs = LogLevels.map { if (it == LogLevelAll) stringResource(R.string.logs_level_all) else it },
-            selectedTabIndex = LogLevels.indexOf(uiState.level),
-            onTabSelected = { onLevelSelected(LogLevels[it]) },
-            minWidth = 48.dp,
-        )
     }
 }
 
@@ -217,7 +198,6 @@ private fun LogLine(line: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(AppDimens.ControlRadius))
             .combinedClickable(
                 onClickLabel = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
                 onLongClickLabel = copyLabel,
@@ -228,7 +208,7 @@ private fun LogLine(line: String) {
                     Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
                 },
             )
-            .padding(vertical = 3.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Text(
@@ -240,32 +220,16 @@ private fun LogLine(line: String) {
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) canExpand = it.hasVisualOverflow },
         )
-        if (canExpand || expanded) Icon(
-            MiuixIcons.ChevronBackward,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp).rotate(if (expanded) 90f else 270f),
-            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-        )
-    }
-}
-
-@Composable
-private fun LogStatus(status: OperationStatus, loading: Boolean) {
-    when (status) {
-        OperationStatus.Idle -> Unit
-
-        is OperationStatus.Running -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            Text(status.text, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
+        if (canExpand || expanded) {
+            Box(modifier = Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = AppSymbols.ChevronBackward,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp).rotate(if (expanded) 90f else 270f),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+            }
         }
-
-        is OperationStatus.Success -> Text(status.text, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, style = MiuixTheme.textStyles.footnote1)
-
-        is OperationStatus.Failed -> Text(
-            text = stringResource(R.string.device_status_error_format, status.text, status.suggestion),
-            color = MiuixTheme.colorScheme.error,
-            style = MiuixTheme.textStyles.footnote1,
-        )
     }
 }
 
@@ -280,7 +244,7 @@ private const val MaxDisplayLogs = 1000
 @Preview(name = "系统日志", showBackground = true, widthDp = 390)
 @Composable
 private fun SystemLogContentPreview() {
-    AdbManagerTheme() {
+    AdbManagerTheme {
         SystemLogContent(
             uiState = SystemLogUiState(
                 logs = listOf(

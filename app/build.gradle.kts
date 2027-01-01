@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -32,7 +33,11 @@ tasks.named("preBuild").configure { dependsOn(dexAppProbe) }
 
 android {
     namespace = "com.sky22333.skyadb"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     val ciVersionCode = providers.environmentVariable("VERSION_CODE").map { it.toInt() }.orNull
     val ciVersionName = providers.environmentVariable("VERSION_NAME").orNull
     val signingStoreFile = providers.environmentVariable("SIGNING_STORE_FILE").orNull
@@ -101,8 +106,11 @@ android {
 dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.nav)
+    implementation(libs.miuix.glass)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.material)
     implementation(libs.koog.openai)
     implementation(libs.koog.ktor)
     implementation(libs.koog.mcp) {
@@ -130,6 +138,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okio)
     implementation(libs.timber)
+    implementation(libs.androidx.profileinstaller)
+
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)

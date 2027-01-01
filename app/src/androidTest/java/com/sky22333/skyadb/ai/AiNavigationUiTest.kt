@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.Modifier
@@ -34,10 +35,26 @@ import java.net.ServerSocket
 import kotlin.concurrent.thread
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.i18n.appString
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import top.yukonga.miuix.kmp.basic.Scaffold
 import org.junit.Rule
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+
+/**
+ * Mirrors the app shell: Miuix hosts dialogs and popups in the outermost Scaffold, so tests that
+ * compose AiScreen directly need a root host for its history, download and approval dialogs.
+ */
+@Composable
+private fun TestAiHost(content: @Composable () -> Unit) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
+    ) { _ -> content() }
+}
 
 @RunWith(AndroidJUnit4::class)
 class AiNavigationUiTest {
@@ -69,7 +86,7 @@ class AiNavigationUiTest {
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                scenario.onActivity { it.setContent { AdbManagerTheme { AiScreen(vm) } } }
+                scenario.onActivity { it.setContent { AdbManagerTheme { TestAiHost { AiScreen(vm) } } } }
                 compose.onNode(hasSetTextAction()).performTextInput("Hello")
                 compose.onNodeWithContentDescription(appString(R.string.ai_send)).performClick()
                 compose.waitUntil(10000) { vm.uiState.value.busy }
@@ -84,7 +101,7 @@ class AiNavigationUiTest {
         val vm = AiViewModel(testAiStore())
         runBlocking { withTimeout(10000) { vm.uiState.first { !it.historyLoading } } }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.setContent { AdbManagerTheme { AiScreen(vm) } } }
+            scenario.onActivity { it.setContent { AdbManagerTheme { TestAiHost { AiScreen(vm) } } } }
             val input = (1..30).joinToString("\n") { "测试 line $it: " + "abc123".repeat(8) + " 😀" }
             compose.onNode(hasSetTextAction()).performTextReplacement(input)
             compose.waitUntil(10000) { vm.uiState.value.draft == input }
@@ -98,7 +115,7 @@ class AiNavigationUiTest {
         val vm = AiViewModel(testAiStore())
         runBlocking { withTimeout(10000) { vm.uiState.first { !it.historyLoading } } }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.setContent { AdbManagerTheme { AiScreen(vm) } } }
+            scenario.onActivity { it.setContent { AdbManagerTheme { TestAiHost { AiScreen(vm) } } } }
             val input = "first\n\nsecond 😀\nthird\nfourth\nfifth"
             compose.onNode(hasSetTextAction()).performTextReplacement(input)
             compose.waitUntil(10000) { vm.uiState.value.draft == input }
@@ -118,7 +135,7 @@ class AiNavigationUiTest {
         val vm = AiViewModel(store)
         runBlocking { withTimeout(10000) { vm.uiState.first { !it.historyLoading } } }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.setContent { AdbManagerTheme { AiScreen(vm) } } }
+            scenario.onActivity { it.setContent { AdbManagerTheme { TestAiHost { AiScreen(vm) } } } }
             compose.onNodeWithContentDescription(appString(R.string.ai_history)).performClick()
             compose.onNodeWithContentDescription(appString(R.string.action_delete)).performClick()
             compose.onNodeWithText(appString(R.string.ai_history_delete)).assertIsDisplayed()
@@ -212,9 +229,9 @@ class AiNavigationUiTest {
         val vm = AiViewModel(store)
         var listState: LazyListState? = null
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { it.setContent { AdbManagerTheme { Box(Modifier.fillMaxSize().imePadding()) {
+            scenario.onActivity { it.setContent { AdbManagerTheme { TestAiHost { Box(Modifier.fillMaxSize().imePadding()) {
                 val current = rememberLazyListState(); listState = current; AiScreen(vm, listState = current)
-            } } } }
+            } } } } }
             compose.waitUntil(15000) { !vm.uiState.value.historyLoading && listState?.layoutInfo?.totalItemsCount == 3 && listState?.canScrollBackward == false }
             compose.onNodeWithTag("ai_messages").performTouchInput { swipeDown() }
             compose.waitUntil(10000) { listState?.canScrollBackward == true }

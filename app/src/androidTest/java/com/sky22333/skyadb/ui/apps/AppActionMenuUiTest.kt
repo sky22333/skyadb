@@ -2,6 +2,14 @@ package com.sky22333.skyadb.ui.apps
 
 import android.os.ParcelFileDescriptor
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -16,7 +24,9 @@ import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.i18n.appString
 import com.sky22333.skyadb.model.AppInfo
+import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -24,7 +34,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 
 @RunWith(AndroidJUnit4::class)
 class AppActionMenuUiTest {
@@ -51,12 +63,26 @@ class AppActionMenuUiTest {
         instrumentation.runOnMainSync {
             resumed.setContent {
                 AdbManagerTheme(darkTheme = darkTheme) {
-                    Scaffold {
-                        AppActionMenu(
-                            app = AppInfo("example.app", "Example", isSystem = false, enabled = false),
-                            onLaunchClick = {}, onStopClick = {}, onSetEnabledClick = { _, _ -> },
-                            onExportClick = { exported = it }, onUninstallClick = {},
-                        )
+                    val app = AppInfo("example.app", "Example", isSystem = false, enabled = false)
+                    var expanded by remember { mutableStateOf(false) }
+                    var anchor by remember { mutableStateOf<GlassPopupAnchor?>(null) }
+                    Box(Modifier.fillMaxSize()) {
+                        AppActionMenu(onMenuClick = { anchor = it; expanded = true })
+                        val current = anchor
+                        if (current != null) {
+                            GlassIconDropdownMenu(
+                                show = expanded,
+                                onDismissRequest = { expanded = false },
+                                anchor = current,
+                                anchorContent = { Icon(AppSymbols.More, contentDescription = null, modifier = Modifier.size(22.dp)) },
+                                entry = appActionEntry(
+                                    app = app,
+                                    onLaunchClick = {}, onStopClick = {}, onSetEnabledClick = { _, _ -> },
+                                    onExportClick = { exported = it }, onUninstallClick = {},
+                                ),
+                                backdrop = null,
+                            )
+                        }
                     }
                 }
             }

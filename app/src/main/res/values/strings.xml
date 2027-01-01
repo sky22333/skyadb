@@ -75,18 +75,25 @@
     <string name="device_unauthorized">Pending authorization</string>
     <string name="action_connecting">Connecting\u2026</string>
     <string name="action_connect">Connect</string>
-    <string name="home_manual_connect_title">Manual connection</string>
     <string name="home_endpoint_label">IP address:port</string>
+    <string name="home_endpoint_title">Device address</string>
     <string name="action_wireless_pairing">Pair</string>
-    <string name="action_discover_devices">Discover</string>
     <string name="home_recent_devices_title">Recent devices</string>
-    <string name="home_no_recent_devices">No device history</string>
+    <string name="home_usb_no_devices">No USB devices detected</string>
+    <string name="home_hero_connected">Device connected</string>
+    <string name="home_hero_disconnected">No device connected</string>
+    <string name="home_hero_hint">Connect via IP address, USB or discovery</string>
+    <string name="home_pair_action">Wireless pairing</string>
+    <string name="home_discover_action">Discover devices</string>
 
     <!-- Device screen -->
     <string name="device_details_title">Device details</string>
     <string name="device_refresh_info_desc">Refresh device info</string>
     <string name="device_connect_hint">Tap name for details, status to reboot</string>
-    <string name="section_quick_actions">Quick actions</string>
+    <string name="device_disconnected_hint">Connect on the Devices tab to get started</string>
+    <string name="section_group_apps">Apps &amp; installs</string>
+    <string name="section_group_files_screen">Files &amp; screen</string>
+    <string name="section_group_debug">Debug &amp; logs</string>
     <string name="section_system_info">System info</string>
     <string name="device_info_brand">Brand</string>
     <string name="device_info_manufacturer">Manufacturer</string>
@@ -153,6 +160,7 @@
 
     <!-- Online download screen -->
     <string name="online_download_title">Online download</string>
+    <string name="online_download_source_title">Download source</string>
     <string name="online_download_url_label">Download URL</string>
     <string name="online_download_target_path_label">Device target directory</string>
     <string name="action_start">Start</string>
@@ -182,6 +190,7 @@
     <string name="files_details">Details</string>
     <string name="files_new_folder_desc">New folder</string>
     <string name="files_empty_dir">Empty directory</string>
+    <string name="files_parent_dir">Parent folder</string>
     <string name="files_dir_meta">Folder</string>
     <string name="files_delete_title_format">Delete %1$s?</string>
     <string name="files_delete_confirm_message">Confirm deleting the selected item? This action may not be reversible.</string>
@@ -741,12 +750,16 @@
     <string name="ai_attach">Select local file</string>
     <string name="ai_attachment_only_prompt">The user attached files without a message. Ask what they would like to do with them.</string>
     <string name="ai_attachment">Local file selected</string>
-    <string name="ai_remove_attachment">Remove file</string>
     <string name="ai_protocol">API protocol</string>
     <string name="ai_approval">Confirm operation</string>
     <string name="ai_allow">Run</string>
     <string name="ai_deny">Deny</string>
     <string name="ai_empty">Ask about the device or describe a task</string>
+    <string name="ai_welcome_title">ADB Assistant</string>
+    <string name="ai_suggestion_info">Show device info</string>
+    <string name="ai_suggestion_install">Install an APK</string>
+    <string name="ai_suggestion_screenshot">Take a screenshot</string>
+    <string name="ai_suggestion_reboot">Reboot to Fastboot</string>
     <string name="ai_model_list">Available models</string>
     <string name="ai_empty_models">Enter a model ID if the list is unavailable</string>
     <string name="ai_running">Working</string>
@@ -851,4 +864,36 @@
     <string name="ai_attachment_read_failed">Cannot read %1$s: %2$s</string>
     <string name="ai_remove_attachment_named">Remove %1$s</string>
     <string name="ai_attachments_loading">Preparing attachments</string>
+    <string name="settings_group_connection">Connection</string>
+    <string name="settings_group_appearance">Appearance</string>
+    <string name="settings_group_more">More</string>
+    <string name="ai_group_service">Model service</string>
+    <string name="ai_group_workspace">Workspace and tools</string>
+    <string name="ai_mcp_empty">No MCP servers configured</string>
+
+    <string name="usb_otg_title">USB OTG</string>
+    <string name="home_group_manual">Manual connection</string>
+    <string name="home_group_other">Other connection ways</string>
+    <string name="home_pair_summary">Connect wireless debugging with a pairing code</string>
+    <string name="home_discover_summary">Scan the local network for wireless debugging</string>
+    <string name="home_group_quick">Quick actions</string>
+    <string name="home_quick_files_summary">Transfer and browse files</string>
+    <string name="home_quick_apps_summary">Install and manage apps</string>
+    <string name="home_quick_screenshot_summary">Capture and save the screen</string>
+    <string name="home_quick_shell_summary">Run commands and view output</string>
+    <string name="device_tile_apps_summary">View and manage device apps</string>
+    <string name="device_tile_local_apps_summary">Manage apps installed on this phone</string>
+    <string name="device_tile_install_summary">Pick an APK and install it</string>
+    <string name="device_tile_download_summary">Download an APK and install it</string>
+    <string name="device_tile_files_summary">Browse and transfer files</string>
+    <string name="device_tile_screenshot_summary">Capture the device screen</string>
+    <string name="device_tile_mirror_summary">Mirror the device screen live</string>
+    <string name="device_tile_remote_summary">Control with a key pad</string>
+    <string name="device_tile_shell_summary">Run commands and view output</string>
+    <string name="device_tile_logs_summary">Watch live system logs</string>
+    <string name="fb_flash_summary">Write an image to a partition</string>
+    <string name="fb_boot_summary">Boot an image without flashing</string>
+    <string name="fb_archive_summary">Browse and export ZIP contents</string>
+    <string name="fb_slot_summary">Inspect and switch the A/B slot</string>
+    <string name="fb_console_summary">Run fastboot commands in Shell</string>
 </resources>
