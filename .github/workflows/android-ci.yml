@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "预发布版本标签，例如 v1.0.0。"
+        description: "预发布版本标签，例如 v1.0.0；dev 分支不限制标签格式。"
         required: true
         default: "v1.0.0"
 
@@ -79,17 +79,18 @@ jobs:
         run: |
           set -euo pipefail
           RELEASE_TAG="$(echo "${VERSION_NAME}" | xargs)"
-          if [[ ! "${RELEASE_TAG}" =~ ^v ]]; then
-            echo "版本标签必须以 v 开头，例如 v1.0.0。" >&2
+          if [[ -z "${RELEASE_TAG}" ]]; then
+            echo "版本标签不能为空。" >&2
             exit 1
           fi
           VERSION_NAME="${RELEASE_TAG#v}"
-          if [[ ! "${VERSION_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "版本标签必须是 v主版本.次版本.修订版本，例如 v1.0.0。" >&2
-            exit 1
+          if [[ "${VERSION_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION_NAME}"
+            VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9))
+          else
+            # dev 预发布不限制标签格式，非 semver 标签用 UTC 日期时间生成递增的 versionCode。
+            VERSION_CODE="$(date -u +%y%m%d%H)"
           fi
-          IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION_NAME}"
-          VERSION_CODE=$(((MAJOR * 10000 + MINOR * 100 + PATCH) * 10 + 9))
           export VERSION_NAME VERSION_CODE
           ./gradlew --no-daemon assembleRelease
 

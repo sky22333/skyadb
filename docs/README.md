@@ -242,7 +242,7 @@ Baseline Profile 由 `baselineprofile` 测试模块（`com.android.test` + `andr
 
 - 当前本地默认版本号：`1.0.0`，`versionCode` 为 `10000`。
 - 发布由 GitHub Actions 手动触发，工作流固定检出 `dev` 分支，创建 tag 时也固定指向 `dev`。
-- 发布输入 `v主版本.次版本.修订版本`，CI 会写入 APK 的 `versionName` 和正式版 `versionCode`。
+- 预发布标签不限制格式：去掉前缀 `v` 后作为 APK 的 `versionName`；符合 `主版本.次版本.修订版本` 时沿用数字 `versionCode`，其他标签按 UTC 日期时间（`yyMMddHH`）生成 `versionCode`。
 - Release notes 根据上一个 `v*` tag 到 `dev` 分支当前提交之间的 commit message 自动生成。
 - Release APK 由 CI 使用 PKCS#12 证书签名后发布为 GitHub 预发布（prerelease）。
 
