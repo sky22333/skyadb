@@ -1455,20 +1455,13 @@ private fun AiWelcome(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(if (compact) 40.dp else 80.dp)
-                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = AppSymbols.Ai,
-                    contentDescription = null,
-                    modifier = Modifier.size(if (compact) 22.dp else 40.dp),
-                    tint = MiuixTheme.colorScheme.primary,
-                )
-            }
-            Spacer(modifier = Modifier.height(if (compact) 6.dp else 16.dp))
+            Icon(
+                imageVector = AppSymbols.Ai,
+                contentDescription = null,
+                modifier = Modifier.size(if (compact) 28.dp else 44.dp),
+                tint = MiuixTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 4.dp else 12.dp))
             Text(
                 text = stringResource(R.string.ai_welcome_title),
                 style = MiuixTheme.textStyles.title3,

@@ -1,6 +1,5 @@
 package com.sky22333.skyadb.ui.discovery
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -245,17 +243,12 @@ internal fun MdnsEndpointRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(40.dp).background(MiuixTheme.colorScheme.tertiaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = endpoint.type.icon(),
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MiuixTheme.colorScheme.onTertiaryContainer,
-            )
-        }
+        Icon(
+            imageVector = endpoint.type.icon(),
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            tint = MiuixTheme.colorScheme.primary,
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = endpoint.name,
@@ -368,17 +361,12 @@ internal fun ScanResultRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(40.dp).background(MiuixTheme.colorScheme.tertiaryContainer, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = AppSymbols.Link,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = MiuixTheme.colorScheme.onTertiaryContainer,
-            )
-        }
+        Icon(
+            imageVector = AppSymbols.Link,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            tint = MiuixTheme.colorScheme.primary,
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = result.endpoint,

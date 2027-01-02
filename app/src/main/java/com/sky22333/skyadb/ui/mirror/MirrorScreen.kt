@@ -358,7 +358,11 @@ private fun MirrorControls(
                         label = stringResource(R.string.mirror_send_text),
                         useLabelAsPlaceholder = true,
                         textStyle = MiuixTheme.textStyles.main.copy(color = Color.White),
-                        colors = TextFieldDefaults.textFieldColors(backgroundColor = Color.Black.copy(alpha = 0.45f), labelColor = Color.White.copy(alpha = 0.72f)),
+                        colors = TextFieldDefaults.textFieldColors(
+                            backgroundColor = Color.Black.copy(alpha = 0.45f),
+                            labelColor = Color.White.copy(alpha = 0.72f),
+                            borderColor = Color.White,
+                        ),
                         cursorBrush = SolidColor(Color.White),
                     )
                     MirrorIconButton(

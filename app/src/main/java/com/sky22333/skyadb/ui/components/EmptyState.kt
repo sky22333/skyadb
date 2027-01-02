@@ -1,7 +1,6 @@
 package com.sky22333.skyadb.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,12 +14,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Shared empty state matching the Miuix reference pages: a 10% primary circle with a primary
- * glyph, a medium subtitle and a muted hint. Rendered on the page background or inside a card.
+ * Shared empty state matching the Miuix reference pages: a bare primary glyph, a medium subtitle
+ * and a muted hint. The glyph sits directly on its parent surface instead of a tinted tile,
+ * matching the bare icons used by preference rows. Rendered on the page background or inside a
+ * card.
  */
 @Composable
 fun EmptyState(
@@ -36,22 +36,12 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .squircleBackground(
-                    color = MiuixTheme.colorScheme.primary.copy(alpha = 0.10f),
-                    cornerRadius = 22.dp,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MiuixTheme.colorScheme.primary,
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(40.dp),
+            tint = MiuixTheme.colorScheme.primary,
+        )
         Text(
             text = title,
             style = MiuixTheme.textStyles.subtitle,
