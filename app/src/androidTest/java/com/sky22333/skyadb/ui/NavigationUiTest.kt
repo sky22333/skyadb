@@ -26,6 +26,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.AppServices
 import com.sky22333.skyadb.i18n.appString
@@ -43,9 +44,7 @@ class NavigationUiTest {
     @Test
     fun settingEditorValidatesAndCancelDoesNotSave() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ParcelFileDescriptor.AutoCloseInputStream(
-            automation.executeShellCommand("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
-        ).use { it.readBytes() }
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         val original = runBlocking { AppServices.settingsStore.settings.first().defaultPort }
         val replacement = if (original == 5556) 5557 else 5556
@@ -84,9 +83,7 @@ class NavigationUiTest {
     @Test
     fun endpointControlsConnectionAction() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ParcelFileDescriptor.AutoCloseInputStream(
-            automation.executeShellCommand("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
-        ).use { it.readBytes() }
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         val field = compose.onAllNodes(hasSetTextAction()).onFirst()
         val connect = compose.onNodeWithText(appString(R.string.action_connect))
@@ -103,9 +100,7 @@ class NavigationUiTest {
     @Test
     fun tabsAnimateAndRapidSwitchingSettlesOnLastTab() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ParcelFileDescriptor.AutoCloseInputStream(
-            automation.executeShellCommand("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
-        ).use { it.readBytes() }
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.mainClock.autoAdvance = false
         try {
@@ -129,7 +124,7 @@ class NavigationUiTest {
         fun shell(command: String) {
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
         }
-        shell("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         val original = runBlocking { AppServices.settingsStore.settings.first().mirrorQualityPreset }
         val next = MirrorQualityPreset.entries.first { it != original }
@@ -160,12 +155,12 @@ class NavigationUiTest {
         // Pairing requests the Android 17 local network permission on first use; grant it so the
         // system dialog does not cover the navigation flow under test.
         if (Build.VERSION.SDK_INT >= 37) {
-            automation.grantRuntimePermission("com.sky22333.skyadb", Manifest.permission.ACCESS_LOCAL_NETWORK)
+            automation.grantRuntimePermission(instrumentation.targetContext.packageName, Manifest.permission.ACCESS_LOCAL_NETWORK)
         }
         fun shell(command: String) {
             ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes() }
         }
-        shell("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("192.168.1.99")
         compose.onNodeWithText(appString(R.string.nav_settings)).performClick()
@@ -181,9 +176,7 @@ class NavigationUiTest {
     @Test
     fun filePathBarOpensJumpDialog() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        ParcelFileDescriptor.AutoCloseInputStream(
-            automation.executeShellCommand("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
-        ).use { it.readBytes() }
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
         }

@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.flyfishxu.kadb.usb.KadbUsb
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.AppServices
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.model.AdbOperationResult
@@ -43,12 +44,7 @@ class UsbMirrorSmokeTest {
         val mirror = AppServices.scrcpyRepository
         val error = AtomicReference<Throwable?>()
         // Launch with shell privileges to avoid OEM background launch restrictions in tests.
-        ParcelFileDescriptor.AutoCloseInputStream(
-                instrumentation.uiAutomation.executeShellCommand(
-                    "am start -n com.sky22333.skyadb/.MainActivity"
-                )
-            )
-            .use { it.readBytes() }
+        launchMainActivity()
         var resumed: MainActivity? = null
         withTimeout(10_000) {
             while (resumed == null) {

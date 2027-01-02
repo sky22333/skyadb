@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.adb.AdbSessionKind
@@ -63,7 +64,7 @@ class DeviceHeaderTest {
 
     @Test fun nameShowsInfoAndStatusOffersReboot() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("am start -n com.sky22333.skyadb/.MainActivity")).use { it.readBytes() }
+        launchMainActivity()
         var activity: MainActivity? = null
         withTimeout(10_000) {
             while (activity == null) {
@@ -106,7 +107,7 @@ class DeviceHeaderTest {
     }
     @Test fun fastbootDeviceShowsDistinctActions() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("am start -n com.sky22333.skyadb/.MainActivity")).use { it.readBytes() }
+        launchMainActivity()
         var activity: MainActivity? = null
         withTimeout(10_000) {
             while (activity == null) {
@@ -145,7 +146,7 @@ class DeviceHeaderTest {
     }
     @Test fun fastbootDialogsOpenAndAllowSlotSelection() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("am start -n com.sky22333.skyadb/.MainActivity")).use { it.readBytes() }
+        launchMainActivity()
         var activity: MainActivity? = null
         withTimeout(10_000) {
             while (activity == null) {

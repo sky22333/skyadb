@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.AppServices
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.i18n.appString
@@ -64,7 +65,7 @@ class PageVisualReviewTest {
             compose.onNodeWithText(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         }
         fun back() { shell("input keyevent KEYCODE_BACK"); compose.waitForIdle() }
-        shell("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         try {
             if (host != null) {

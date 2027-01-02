@@ -25,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.core.app.ActivityScenario
 import androidx.activity.compose.setContent
 import com.sky22333.skyadb.MainActivity
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.ui.ai.AiScreen
 import com.sky22333.skyadb.ui.AdbManagerApp
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
@@ -60,7 +61,7 @@ private fun TestAiHost(content: @Composable () -> Unit) {
 class AiNavigationUiTest {
     @get:Rule val compose = createEmptyComposeRule()
     @Test fun aiTabOpensAndSettingsCanBeDismissed() {
-        ParcelFileDescriptor.AutoCloseInputStream(InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("am start -f 0x10008000 -n com.sky22333.skyadb/.MainActivity")).use { it.readBytes() }
+        launchMainActivity("-f 0x10008000")
         compose.waitUntil(10000) { compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(appString(R.string.ai_nav))).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(appString(R.string.ai_nav)).performClick()
         compose.onNodeWithText(appString(R.string.ai_title)).assertIsDisplayed()

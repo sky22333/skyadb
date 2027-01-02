@@ -20,9 +20,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.sky22333.skyadb.launchMainActivity
+import com.sky22333.skyadb.AppServices
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.i18n.appString
+import com.sky22333.skyadb.model.AdbOperationResult
 import com.sky22333.skyadb.model.OperationStatus
+import com.sky22333.skyadb.model.ShellCommandResult
+import com.sky22333.skyadb.repository.AdbRepository
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -40,12 +45,7 @@ class RemoteControlUiTest {
     @Test
     fun allKeysFitWithoutScrollingAndDispatchCorrectly() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ParcelFileDescriptor.AutoCloseInputStream(
-                instrumentation.uiAutomation.executeShellCommand(
-                    "am start -n com.sky22333.skyadb/.MainActivity"
-                )
-            )
-            .use { it.readBytes() }
+        launchMainActivity()
         var activity: MainActivity? = null
         withTimeout(10_000) {
             while (activity == null) {
@@ -193,6 +193,59 @@ class RemoteControlUiTest {
                 .performClick()
             compose.runOnIdle { status.value = OperationStatus.Idle }
             compose.waitForIdle()
+        } finally {
+            instrumentation.runOnMainSync { resumed.finish() }
+        }
+    }
+
+    @Test
+    fun connectedKeyPressDispatchesThroughRepository() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        launchMainActivity()
+        var activity: MainActivity? = null
+        withTimeout(10_000) {
+            while (activity == null) {
+                instrumentation.runOnMainSync {
+                    activity =
+                        ActivityLifecycleMonitorRegistry.getInstance()
+                            .getActivitiesInStage(Stage.RESUMED)
+                            .filterIsInstance<MainActivity>()
+                            .firstOrNull()
+                }
+                if (activity == null) delay(50)
+            }
+        }
+        val resumed = requireNotNull(activity)
+        val commands = mutableListOf<String>()
+        val repository = object : AdbRepository by AppServices.adbRepository {
+            override suspend fun runShell(
+                command: String,
+                timeoutMillis: Long?,
+            ): AdbOperationResult<ShellCommandResult> {
+                commands += command
+                return AdbOperationResult.Success(ShellCommandResult(command, "ok", "", 0))
+            }
+        }
+        val viewModel = RemoteControlViewModel(repository)
+        instrumentation.runOnMainSync {
+            resumed.setContent {
+                AdbManagerTheme {
+                    RemoteControlScreen(bottomPadding = 0.dp, onBackClick = {}, viewModel = viewModel)
+                }
+            }
+        }
+        try {
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithContentDescription(appString(RemoteKey.Home.labelRes))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithContentDescription(appString(RemoteKey.Home.labelRes)).performClick()
+            compose.waitUntil(5_000) { commands.isNotEmpty() }
+            assertEquals(listOf("input keyevent KEYCODE_HOME"), commands)
+            compose.onNodeWithText(
+                appString(com.sky22333.skyadb.R.string.remote_sent, appString(RemoteKey.Home.labelRes)),
+            ).assertIsDisplayed()
+            Unit
         } finally {
             instrumentation.runOnMainSync { resumed.finish() }
         }

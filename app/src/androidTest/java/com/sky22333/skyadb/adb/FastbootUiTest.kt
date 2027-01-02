@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.AppServices
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.R
@@ -74,12 +75,7 @@ class FastbootUiTest {
         AppServices.usbOtgHost.refresh()
         val repository = AppServices.adbRepository
         assertTrue(repository.connectUsbOtg(device!!.deviceName) is AdbOperationResult.Success)
-        ParcelFileDescriptor.AutoCloseInputStream(
-                instrumentation.uiAutomation.executeShellCommand(
-                    "am start -n com.sky22333.skyadb/.MainActivity"
-                )
-            )
-            .use { it.readBytes() }
+        launchMainActivity()
         var activity: MainActivity? = null
         withTimeout(10_000) {
             while (activity == null) {
@@ -122,12 +118,7 @@ class FastbootUiTest {
             val product = viewModel.uiState.value.summary!!.values.getValue("product")!!
             compose.onNodeWithText(product).assertIsDisplayed()
             // Re-enumeration must deliver to this Activity without replacing its navigation/UI.
-            ParcelFileDescriptor.AutoCloseInputStream(
-                    instrumentation.uiAutomation.executeShellCommand(
-                        "am start -n com.sky22333.skyadb/.MainActivity -a android.hardware.usb.action.USB_DEVICE_ATTACHED"
-                    )
-                )
-                .use { it.readBytes() }
+            launchMainActivity("-a android.hardware.usb.action.USB_DEVICE_ATTACHED")
             compose.waitForIdle()
             instrumentation.runOnMainSync {
                 val current =

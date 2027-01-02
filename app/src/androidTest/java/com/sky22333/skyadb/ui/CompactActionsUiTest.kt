@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.AppServices
 import com.sky22333.skyadb.R
@@ -58,7 +59,7 @@ class CompactActionsUiTest {
 
     @Test fun compactActionsKeepTheirCallbacksAndUnsupportedState() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand("am start -n com.sky22333.skyadb/.MainActivity")).use { it.readBytes() }
+        launchMainActivity()
         var activity: MainActivity? = null
         withTimeout(10_000) {
             while (activity == null) {
@@ -127,7 +128,7 @@ class CompactActionsUiTest {
                     }
                 }
             }
-            compose.onNodeWithContentDescription(appString(R.string.action_clear_preview)).assertHasNoClickAction()
+            compose.onNodeWithContentDescription(appString(R.string.action_clear_preview)).assertIsNotEnabled()
             instrumentation.runOnMainSync {
                 resumed.setContent {
                     AdbManagerTheme {
@@ -162,7 +163,7 @@ class CompactActionsUiTest {
                 }
             }
             compose.onNodeWithText(appString(R.string.action_start)).performClick()
-            compose.onNodeWithContentDescription(appString(R.string.action_cancel)).performClick()
+            compose.onNodeWithText(appString(R.string.action_cancel)).performClick()
             compose.waitForIdle()
             assertEquals(true, downloadStarted)
             assertEquals(true, downloadCancelled)

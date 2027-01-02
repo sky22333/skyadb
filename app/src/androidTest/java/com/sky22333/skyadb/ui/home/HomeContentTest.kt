@@ -14,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.i18n.appString
@@ -40,11 +41,9 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 class HomeContentTest {
     @get:Rule val compose = createEmptyComposeRule()
 
-    private fun launchMainActivity(): MainActivity = runBlocking {
+    private fun launchActivity(): MainActivity = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        ParcelFileDescriptor.AutoCloseInputStream(
-            instrumentation.uiAutomation.executeShellCommand("am start -n com.sky22333.skyadb/.MainActivity"),
-        ).use { it.readBytes() }
+        launchMainActivity()
         var activity: MainActivity? = null
         withTimeout(10_000) {
             while (activity == null) {
@@ -71,7 +70,7 @@ class HomeContentTest {
     @Test
     fun connectedHomeShowsDisconnectAndQuickTiles() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val activity = launchMainActivity()
+        val activity = launchActivity()
         val state = mutableStateOf(
             HomeUiState(
                 endpoint = "192.168.1.20:5555",
@@ -135,7 +134,7 @@ class HomeContentTest {
     @Test
     fun disconnectedHomeShowsManualPairingAndDiscovery() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val activity = launchMainActivity()
+        val activity = launchActivity()
         val clicks = mutableListOf<String>()
         instrumentation.runOnMainSync {
             activity.setContent {

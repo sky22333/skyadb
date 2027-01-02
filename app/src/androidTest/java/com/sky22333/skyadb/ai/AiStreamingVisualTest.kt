@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.sky22333.skyadb.launchMainActivity
 import com.sky22333.skyadb.MainActivity
 import com.sky22333.skyadb.ui.ai.AiScreen
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
@@ -62,7 +63,7 @@ class AiStreamingVisualTest {
             // Launch through the shell instead of ActivityScenario: MIUI/HyperOS blocks
             // instrumentation-initiated background activity starts and leaves scenario launch
             // waiting forever, while an explicit shell launch resumes normally.
-            shell("am start -n com.sky22333.skyadb/.MainActivity")
+            launchMainActivity()
             var activity: MainActivity? = null
             withTimeout(10_000) {
                 while (activity == null) {
