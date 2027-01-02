@@ -172,7 +172,6 @@ class PairingViewModel(
     override fun onCleared() {
         pairJob?.cancel()
         mdnsDiscovery.stop()
-        super.onCleared()
     }
 
     private fun validateForm(ip: String, pairingPort: String, pairingCode: String): PairingValidationResult {

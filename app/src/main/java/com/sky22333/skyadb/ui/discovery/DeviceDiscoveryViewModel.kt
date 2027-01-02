@@ -187,7 +187,6 @@ class DeviceDiscoveryViewModel(
     override fun onCleared() {
         scanJob?.cancel()
         mdnsDiscovery.stop()
-        super.onCleared()
     }
 
     private fun buildScanNetworks(): List<LocalNetwork> {

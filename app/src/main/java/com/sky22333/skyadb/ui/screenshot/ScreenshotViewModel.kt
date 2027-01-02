@@ -109,6 +109,5 @@ class ScreenshotViewModel(
     override fun onCleared() {
         latestFile?.delete()
         latestFile = null
-        super.onCleared()
     }
 }

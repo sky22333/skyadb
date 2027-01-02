@@ -81,7 +81,7 @@ class DeviceAppsProbeTest {
             val interrupted = DeviceAppsProbe.open(AppServices.context, manager)
             assertTrue(interrupted.list().isNotEmpty())
             manager.disconnect()
-            runCatching { interrupted.close() }
+            try { interrupted.close() } catch (_: Exception) { }
             assertTrue(manager.connect(requireNotNull(host), requireNotNull(port)) is AdbOperationResult.Success)
             val replacement = DeviceAppsProbe.open(AppServices.context, manager)
             try { assertTrue(replacement.list().isNotEmpty()) } finally { replacement.close() }

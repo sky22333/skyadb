@@ -175,7 +175,6 @@ class MirrorViewModel(
         controlCommands.close()
         controlScope.cancel()
         repository.requestStop()
-        super.onCleared()
     }
 
     private suspend fun processControlCommands() {

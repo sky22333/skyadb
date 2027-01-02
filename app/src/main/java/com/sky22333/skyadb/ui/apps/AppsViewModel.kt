@@ -17,6 +17,7 @@ import com.sky22333.skyadb.repository.AdbRepository
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Job
@@ -107,8 +108,7 @@ class AppsViewModel(
             }
             try {
                 val apps = withContext(Dispatchers.IO + NonCancellable) {
-                    runCatching { probe?.close() }
-                    probe = null
+                    closeProbe()
                     val opened = DeviceAppsProbe.open(AppServices.context, AppServices.kadbManager)
                     probe = opened
                     opened.list()
@@ -124,8 +124,7 @@ class AppsViewModel(
             } catch (error: Exception) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 withContext(Dispatchers.IO + NonCancellable) {
-                    runCatching { probe?.close() }
-                    probe = null
+                    closeProbe()
                 }
                 val fallback = adbRepository.listPackages()
                 state.update { snapshot ->
@@ -148,14 +147,22 @@ class AppsViewModel(
         catch (_: java.io.IOException) { null }
         catch (_: IllegalStateException) { null }
 
+    private suspend fun closeProbe() {
+        try {
+            probe?.close()
+        } catch (_: Exception) {
+            // Probe shutdown is best-effort; the next load opens a fresh process.
+        }
+        probe = null
+    }
+
     override fun onCleared() {
         val loading = loadJob
         cleanupScope.launch {
             loading?.join()
-            runCatching { probe?.close() }
-            probe = null
+            closeProbe()
+            cleanupScope.cancel()
         }
-        super.onCleared()
     }
 
     fun launchApp(packageName: String) {
@@ -219,7 +226,7 @@ class AppsViewModel(
                     }
                 }
             } finally {
-                runCatching { target.delete() }
+                target.delete()
             }
         }
     }

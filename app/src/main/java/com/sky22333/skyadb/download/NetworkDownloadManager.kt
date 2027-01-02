@@ -4,12 +4,12 @@ import android.content.Context
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.i18n.appString
 import com.sky22333.skyadb.model.operationCatching
+import com.sky22333.skyadb.util.formatBytes
 import com.sky22333.skyadb.validation.DownloadInputValidator
 import com.sky22333.skyadb.validation.FileNamePolicy
 import java.io.File
 import java.io.IOException
 import java.net.URLDecoder
-import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
@@ -241,21 +241,13 @@ class NetworkDownloadManager(
             ?.takeIf { it.isNotBlank() }
     }
 
-    private fun formatBytes(bytes: Long): String {
-        if (bytes < 1024) return "$bytes B"
-        val kb = bytes / 1024.0
-        if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
-        val mb = kb / 1024.0
-        return String.format(Locale.US, "%.1f MB", mb)
-    }
-
     private fun cleanupDownloadDir(directory: File) {
         directory
             .listFiles()
             ?.filter { it.isDirectory }
             ?.sortedByDescending { it.lastModified() }
             ?.drop(MaxCachedDownloads)
-            ?.forEach { file -> runCatching { file.deleteRecursively() } }
+            ?.forEach { file -> file.deleteRecursively() }
     }
 
     private companion object {

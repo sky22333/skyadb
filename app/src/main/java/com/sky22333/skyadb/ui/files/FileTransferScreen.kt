@@ -82,8 +82,8 @@ import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import com.sky22333.skyadb.ui.theme.AppDimens
 import com.sky22333.skyadb.ui.theme.LocalPageBackdrop
 import com.sky22333.skyadb.ui.theme.LocalBlurActive
+import com.sky22333.skyadb.util.formatBytes
 import androidx.compose.ui.text.font.FontWeight
-import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
@@ -1057,72 +1057,83 @@ private fun DeleteConfirmDialog(label: String?, onDismiss: () -> Unit, onConfirm
 }
 
 @Composable
-private fun RenameDialog(visible: Boolean, value: String, error: String?, onDismiss: () -> Unit, onValueChange: (String) -> Unit, onConfirm: () -> Unit) {
+private fun FileNameInputDialog(
+    visible: Boolean,
+    title: String,
+    value: String,
+    label: String,
+    error: String?,
+    confirmLabel: String,
+    onDismiss: () -> Unit,
+    onValueChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+) {
     val host = rememberDialogMounted(visible.takeIf { it })
     if (!host.mounted) return
     GlassOverlayDialog(
         show = visible,
         onDismissRequest = onDismiss,
         onDismissFinished = host::finish,
-        title = stringResource(R.string.action_rename),
+        title = title,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassInputField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.files_new_name_label))
+            GlassInputField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), label = label)
             error?.let { Text(it, color = MiuixTheme.colorScheme.error, style = MiuixTheme.textStyles.footnote1) }
-            DialogActions(onDismiss, onConfirm, stringResource(R.string.action_confirm))
+            DialogActions(onDismiss, onConfirm, confirmLabel)
         }
     }
+}
+
+@Composable
+private fun RenameDialog(visible: Boolean, value: String, error: String?, onDismiss: () -> Unit, onValueChange: (String) -> Unit, onConfirm: () -> Unit) {
+    FileNameInputDialog(
+        visible = visible,
+        title = stringResource(R.string.action_rename),
+        value = value,
+        label = stringResource(R.string.files_new_name_label),
+        error = error,
+        confirmLabel = stringResource(R.string.action_confirm),
+        onDismiss = onDismiss,
+        onValueChange = onValueChange,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable
 private fun NewFolderDialog(visible: Boolean, onDismiss: () -> Unit, onCreate: (String) -> Unit) {
-    val host = rememberDialogMounted(visible.takeIf { it })
-    if (!host.mounted) return
-    var name by remember { mutableStateOf("") }
-    GlassOverlayDialog(
-        show = visible,
-        onDismissRequest = onDismiss,
-        onDismissFinished = host::finish,
+    var name by remember(visible) { mutableStateOf("") }
+    FileNameInputDialog(
+        visible = visible,
         title = stringResource(R.string.files_new_folder_desc),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassInputField(value = name, onValueChange = { name = it }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.files_folder_name_label))
-            DialogActions(onDismiss, { onCreate(name) }, stringResource(R.string.action_create))
-        }
-    }
+        value = name,
+        label = stringResource(R.string.files_folder_name_label),
+        error = null,
+        confirmLabel = stringResource(R.string.action_create),
+        onDismiss = onDismiss,
+        onValueChange = { name = it },
+        onConfirm = { onCreate(name) },
+    )
 }
 
 @Composable
 private fun JumpPathDialog(visible: Boolean, value: String, error: String?, isRemote: Boolean, onDismiss: () -> Unit, onValueChange: (String) -> Unit, onConfirm: () -> Unit) {
-    val host = rememberDialogMounted(visible.takeIf { it })
-    if (!host.mounted) return
-    GlassOverlayDialog(
-        show = visible,
-        onDismissRequest = onDismiss,
-        onDismissFinished = host::finish,
+    FileNameInputDialog(
+        visible = visible,
         title = stringResource(if (isRemote) R.string.files_jump_remote_title else R.string.files_jump_local_title),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassInputField(value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.files_path_label))
-            error?.let { Text(it, color = MiuixTheme.colorScheme.error, style = MiuixTheme.textStyles.footnote1) }
-            DialogActions(onDismiss, onConfirm, stringResource(R.string.action_confirm))
-        }
-    }
+        value = value,
+        label = stringResource(R.string.files_path_label),
+        error = error,
+        confirmLabel = stringResource(R.string.action_confirm),
+        onDismiss = onDismiss,
+        onValueChange = onValueChange,
+        onConfirm = onConfirm,
+    )
 }
 
 private fun shortPath(path: String): String {
     val trimmed = path.trimEnd('/', '\\')
     if (trimmed.length <= 32) return trimmed.ifBlank { "/" }
     return "…" + trimmed.takeLast(31)
-}
-
-private fun formatBytes(bytes: Long): String {
-    if (bytes <= 0L) return "0 B"
-    if (bytes < 1024) return "$bytes B"
-    val kb = bytes / 1024.0
-    if (kb < 1024) return String.format(Locale.US, "%.1f KB", kb)
-    val mb = kb / 1024.0
-    return String.format(Locale.US, "%.1f MB", mb)
 }
 
 @Preview(name = "文件管理", showBackground = true, widthDp = 390, heightDp = 780)
