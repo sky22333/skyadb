@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -138,11 +139,15 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
     val keyboard = LocalSoftwareKeyboardController.current
     val pageFocusRequester = remember { FocusRequester() }
     val activity = LocalActivity.current
+    // enableEdgeToEdge() re-runs its auto style on every configuration change (rotation, resize),
+    // which turns navigation bar contrast enforcement back on; key on configuration so this
+    // single writer restores the transparent bars after the activity handles the change in place.
+    val configuration = LocalConfiguration.current
     val blurActive = LocalBlurActive.current
     val surface = MiuixTheme.colorScheme.surface
     val systemBarBackground = if (current == MirrorRoute) Color.Black else surface
     val lightSystemBarIcons = current != MirrorRoute && surface.luminance() > 0.5f
-    LaunchedEffect(systemBarBackground, lightSystemBarIcons) {
+    LaunchedEffect(systemBarBackground, lightSystemBarIcons, configuration) {
         activity?.window?.let { window ->
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
             window.decorView.setBackgroundColor(systemBarBackground.toArgb())
