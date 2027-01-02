@@ -171,13 +171,11 @@ fun DiscoverySheet(
             }
             if (uiState.results.isEmpty()) {
                 item(key = "results-empty", contentType = "card") {
-                    GlassCard(insideMargin = PaddingValues(0.dp)) {
-                        EmptyState(
-                            title = stringResource(
-                                if (uiState.scanning) R.string.discovery_searching else R.string.discovery_no_results,
-                            ),
-                        )
-                    }
+                    EmptyState(
+                        title = stringResource(
+                            if (uiState.scanning) R.string.discovery_searching else R.string.discovery_no_results,
+                        ),
+                    )
                 }
             } else {
                 itemsIndexed(

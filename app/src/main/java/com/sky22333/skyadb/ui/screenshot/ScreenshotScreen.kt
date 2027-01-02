@@ -8,10 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -41,7 +38,6 @@ import com.sky22333.skyadb.ui.theme.AppDimens
 import top.yukonga.miuix.kmp.squircle.squircleClip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -121,9 +117,7 @@ internal fun ScreenshotContent(
                         onClick = onCaptureClick,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(imageVector = AppSymbols.ScreenCapture, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.nav_screenshot), maxLines = 1)
+                        Text(stringResource(R.string.nav_screenshot), maxLines = 1, style = MiuixTheme.textStyles.button)
                     }
                     GlassActionButton(
                         onClick = onSaveClick,
@@ -131,9 +125,7 @@ internal fun ScreenshotContent(
                         colors = GlassActionButtonDefaults.tonalColors(),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(imageVector = AppSymbols.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_save), maxLines = 1)
+                        Text(stringResource(R.string.action_save), maxLines = 1, style = MiuixTheme.textStyles.button)
                     }
                 }
             }

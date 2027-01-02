@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,14 +24,12 @@ import com.sky22333.skyadb.ui.components.GlassActionButton
 import com.sky22333.skyadb.ui.components.GlassActionButtonDefaults
 import com.sky22333.skyadb.ui.components.AppCard
 import com.sky22333.skyadb.ui.components.AppListPage
-import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.FlatTabRow
 import com.sky22333.skyadb.ui.components.OperationStatusView
 import com.sky22333.skyadb.ui.components.SectionHeader
 import com.sky22333.skyadb.ui.components.TextField
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import com.sky22333.skyadb.ui.theme.AppDimens
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -73,6 +69,7 @@ internal fun OnlineDownloadContent(
         title = stringResource(R.string.online_download_title),
         onBack = onBackClick,
         bottomPadding = bottomPadding,
+        verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
     ) {
         item(key = "form") {
             Column(
@@ -132,9 +129,7 @@ internal fun OnlineDownloadContent(
                         enabled = uiState.actionEnabled,
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(imageVector = AppSymbols.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_start), maxLines = 1)
+                        Text(stringResource(R.string.action_start), maxLines = 1, style = MiuixTheme.textStyles.button)
                     }
                     GlassActionButton(
                         onClick = onCancelClick,
@@ -142,9 +137,7 @@ internal fun OnlineDownloadContent(
                         colors = GlassActionButtonDefaults.tonalColors(),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(imageVector = AppSymbols.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_cancel), maxLines = 1)
+                        Text(stringResource(R.string.action_cancel), maxLines = 1, style = MiuixTheme.textStyles.button)
                     }
                 }
             }
@@ -152,22 +145,24 @@ internal fun OnlineDownloadContent(
         item(key = "task") {
             Column(modifier = Modifier.fillMaxWidth()) {
                 SectionHeader(title = stringResource(R.string.online_download_task_status_title))
-                AppCard(insideMargin = PaddingValues(16.dp)) { DownloadTaskContent(task = uiState.task) }
+                val task = uiState.task
+                if (task == null) {
+                    Text(
+                        text = stringResource(R.string.online_download_no_task),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        style = MiuixTheme.textStyles.footnote1,
+                    )
+                } else {
+                    AppCard(insideMargin = PaddingValues(16.dp)) { DownloadTaskContent(task) }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DownloadTaskContent(task: DownloadTask?) {
-    if (task == null) {
-        Text(
-            text = stringResource(R.string.online_download_no_task),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            style = MiuixTheme.textStyles.body2,
-        )
-        return
-    }
+private fun DownloadTaskContent(task: DownloadTask) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = task.fileName,

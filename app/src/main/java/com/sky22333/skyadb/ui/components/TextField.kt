@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
@@ -172,6 +173,7 @@ fun TextField(
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     textStyle: TextStyle = MiuixTheme.textStyles.main,
     colors: TextFieldColors = glassTextFieldColors(),
     insideMargin: DpSize = TextFieldDefaults.InsideMargin,
@@ -205,6 +207,7 @@ fun TextField(
             readOnly = readOnly,
             textStyle = textStyle,
             keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
             lineLimits = lineLimits,
             leadingIcon = leadingIcon,
             trailingIcon = trailingIcon,

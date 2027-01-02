@@ -3,7 +3,6 @@ package com.sky22333.skyadb.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,9 +48,9 @@ import com.sky22333.skyadb.ui.components.OperationStatusView
 import com.sky22333.skyadb.ui.components.QuickAction
 import com.sky22333.skyadb.ui.components.QuickActionSection
 import com.sky22333.skyadb.ui.components.SectionHeader
+import com.sky22333.skyadb.ui.components.TextField
 import com.sky22333.skyadb.ui.components.TopBarAction
 import com.sky22333.skyadb.ui.components.rememberLocalNetworkPermissionGate
-import com.sky22333.skyadb.ui.components.rememberSyncedTextFieldState
 import com.sky22333.skyadb.ui.discovery.DiscoverySheet
 import com.sky22333.skyadb.ui.pairing.PairingSheet
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
@@ -64,7 +63,6 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.TextFieldPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -169,6 +167,10 @@ fun HomeScreen(
 /**
  * Home page body driven purely by [HomeUiState]. Kept separate from [HomeScreen] so the
  * connected and disconnected layouts can be rendered and exercised without a live ADB session.
+ *
+ * The disconnected layout reads top to bottom as the connection flow itself: status card,
+ * address field, connect button, then the secondary ways to connect. Sitting the field above
+ * its action makes the input obvious at a glance.
  */
 @Composable
 internal fun HomeContent(
@@ -201,6 +203,10 @@ internal fun HomeContent(
             uiState.recentDevices
         }
     }
+    // A successful connect is already shown by the status card; only surface failures or
+    // in-flight work so the page never says the same thing twice.
+    val showFeedback = uiState.operationStatus != OperationStatus.Idle &&
+        !(connected && uiState.operationStatus is OperationStatus.Success)
     AppListPage(
         title = stringResource(R.string.home_title),
         bottomPadding = bottomPadding,
@@ -213,18 +219,27 @@ internal fun HomeContent(
             )
         },
     ) {
-        item(key = "connect") {
-            ConnectSection(
-                connected = connected,
-                connecting = connecting,
-                connectedDevice = connectedDevice,
-                connectEnabled = uiState.connectEnabled,
-                operationStatus = uiState.operationStatus,
-                onConnectClick = onConnectClick,
-                onDisconnectClick = onDisconnectClick,
-            )
+        item(key = "status") {
+            StatusCard(connected = connected, connectedDevice = connectedDevice)
         }
         if (connected) {
+            item(key = "action") {
+                ConnectAction(
+                    connected = true,
+                    connecting = false,
+                    connectEnabled = true,
+                    onConnectClick = onConnectClick,
+                    onDisconnectClick = onDisconnectClick,
+                )
+            }
+            if (showFeedback) {
+                item(key = "feedback") {
+                    OperationStatusView(
+                        status = uiState.operationStatus,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                }
+            }
             item(key = "quick") {
                 QuickActionSection(
                     title = stringResource(R.string.home_group_quick),
@@ -253,14 +268,31 @@ internal fun HomeContent(
                 )
             }
         } else {
-            item(key = "manual") {
-                ManualConnectCard(
+            item(key = "endpoint") {
+                EndpointCard(
                     endpoint = uiState.endpoint,
                     endpointError = uiState.endpointError,
                     connectEnabled = uiState.connectEnabled,
                     onEndpointChanged = onEndpointChanged,
                     onConnectClick = onConnectClick,
                 )
+            }
+            item(key = "action") {
+                ConnectAction(
+                    connected = false,
+                    connecting = connecting,
+                    connectEnabled = uiState.connectEnabled,
+                    onConnectClick = onConnectClick,
+                    onDisconnectClick = onDisconnectClick,
+                )
+            }
+            if (showFeedback) {
+                item(key = "feedback") {
+                    OperationStatusView(
+                        status = uiState.operationStatus,
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                }
             }
             item(key = "other") {
                 OtherConnectSection(
@@ -284,96 +316,49 @@ internal fun HomeContent(
 }
 
 /**
- * Status hero plus the one primary action of the screen: a glass capsule that sits right below
- * the card and switches between connect, connecting and disconnect with the session state. The
- * card only carries the device name; connection state is shown once by the trailing badge.
+ * Status hero: the only place that names the current device. The trailing badge carries the
+ * connection state, so no second explanatory line is needed.
  */
 @Composable
-private fun ConnectSection(
+private fun StatusCard(
     connected: Boolean,
-    connecting: Boolean,
     connectedDevice: AdbDevice?,
-    connectEnabled: Boolean,
-    operationStatus: OperationStatus,
-    onConnectClick: () -> Unit,
-    onDisconnectClick: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap)) {
-        AppCard {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // The status glyph sits directly in the card row, matching the quick-action
-                // tiles and the device detail hero: no tinted tile behind the icon.
-                HomeRowIcon(icon = if (connected) AppSymbols.Device else AppSymbols.Link)
-                Text(
-                    text = if (connected) {
-                        connectedDevice?.name?.takeIf { it.isNotBlank() }
-                            ?: stringResource(R.string.home_hero_connected)
-                    } else {
-                        stringResource(R.string.home_hero_disconnected)
-                    },
-                    modifier = Modifier.weight(1f),
-                    style = MiuixTheme.textStyles.headline1,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (connected) AppStatusBadge(state = ConnectionState.Connected)
-            }
-        }
-        when {
-            connected -> GlassActionButton(
-                onClick = onDisconnectClick,
-                modifier = Modifier.fillMaxWidth(),
-                colors = GlassActionButtonDefaults.tonalColors(),
-            ) {
-                Text(
-                    text = stringResource(R.string.action_disconnect),
-                    style = MiuixTheme.textStyles.button,
-                )
-            }
-            connecting -> GlassActionButton(
-                onClick = {},
-                enabled = false,
-                modifier = Modifier.fillMaxWidth(),
-                colors = GlassActionButtonDefaults.pendingColors(),
-            ) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.action_connecting),
-                    style = MiuixTheme.textStyles.button,
-                )
-            }
-            else -> GlassActionButton(
-                onClick = onConnectClick,
-                enabled = connectEnabled,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = stringResource(
-                        if (connectEnabled) R.string.action_connect else R.string.home_connect_need_endpoint,
-                    ),
-                    style = MiuixTheme.textStyles.button,
-                )
-            }
-        }
-        if (operationStatus != OperationStatus.Idle) {
-            OperationStatusView(
-                status = operationStatus,
-                modifier = Modifier.padding(horizontal = 2.dp),
+    AppCard {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The status glyph sits directly in the card row, matching the quick-action tiles
+            // and the device detail hero: no tinted tile behind the icon.
+            HomeRowIcon(icon = if (connected) AppSymbols.Device else AppSymbols.Link)
+            Text(
+                text = if (connected) {
+                    connectedDevice?.name?.takeIf { it.isNotBlank() }
+                        ?: stringResource(R.string.home_hero_connected)
+                } else {
+                    stringResource(R.string.home_hero_disconnected)
+                },
+                modifier = Modifier.weight(1f),
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
+            if (connected) AppStatusBadge(state = ConnectionState.Connected)
         }
     }
 }
 
+/**
+ * Address field card. A quiet caption names the field and the glass text field inside gives the
+ * screen an unmistakable input target, instead of looking like a tappable settings row.
+ */
 @Composable
-private fun ManualConnectCard(
+private fun EndpointCard(
     endpoint: String,
     endpointError: String?,
     connectEnabled: Boolean,
@@ -382,15 +367,25 @@ private fun ManualConnectCard(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val endpointState = rememberSyncedTextFieldState(endpoint, onEndpointChanged)
     AppCard {
-        Column {
-            TextFieldPreference(
-                state = endpointState,
-                title = stringResource(R.string.home_endpoint_title),
-                placeholder = stringResource(R.string.home_endpoint_label),
-                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.CompactGap),
+        ) {
+            Text(
+                text = stringResource(R.string.home_endpoint_title),
+                style = MiuixTheme.textStyles.footnote1,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            )
+            TextField(
+                value = endpoint,
+                onValueChange = onEndpointChanged,
                 modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.home_endpoint_label),
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 onKeyboardAction = KeyboardActionHandler { performDefaultAction ->
                     if (connectEnabled) {
@@ -405,7 +400,6 @@ private fun ManualConnectCard(
             if (endpointError != null) {
                 Text(
                     text = endpointError,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                     color = MiuixTheme.colorScheme.error,
                     style = MiuixTheme.textStyles.footnote1,
                 )
@@ -415,8 +409,57 @@ private fun ManualConnectCard(
 }
 
 /**
+ * The single primary action of the screen, placed after the field it submits. It switches
+ * between connect, connecting and disconnect with the session state and carries text only.
+ */
+@Composable
+private fun ConnectAction(
+    connected: Boolean,
+    connecting: Boolean,
+    connectEnabled: Boolean,
+    onConnectClick: () -> Unit,
+    onDisconnectClick: () -> Unit,
+) {
+    when {
+        connected -> GlassActionButton(
+            onClick = onDisconnectClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = GlassActionButtonDefaults.tonalColors(),
+        ) {
+            Text(
+                text = stringResource(R.string.action_disconnect),
+                style = MiuixTheme.textStyles.button,
+            )
+        }
+        connecting -> GlassActionButton(
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.fillMaxWidth(),
+            colors = GlassActionButtonDefaults.pendingColors(),
+        ) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.action_connecting),
+                style = MiuixTheme.textStyles.button,
+            )
+        }
+        else -> GlassActionButton(
+            onClick = onConnectClick,
+            enabled = connectEnabled,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = stringResource(R.string.action_connect),
+                style = MiuixTheme.textStyles.button,
+            )
+        }
+    }
+}
+
+/**
  * All secondary pairing entry points in one card: wireless pairing, LAN discovery and USB OTG
- * devices. Grouping them keeps the disconnected home to one primary action, one address field
+ * devices. Grouping them keeps the disconnected home to one address field, one primary action
  * and one secondary card.
  */
 @Composable
@@ -533,21 +576,20 @@ private fun HomeScreenPreview() {
             modifier = Modifier.padding(AppDimens.ScreenPadding),
             verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
         ) {
-            ConnectSection(
-                connected = false,
-                connecting = false,
-                connectedDevice = null,
-                connectEnabled = false,
-                operationStatus = OperationStatus.Idle,
-                onConnectClick = {},
-                onDisconnectClick = {},
-            )
-            ManualConnectCard(
+            StatusCard(connected = false, connectedDevice = null)
+            EndpointCard(
                 endpoint = "",
                 endpointError = null,
                 connectEnabled = false,
                 onEndpointChanged = {},
                 onConnectClick = {},
+            )
+            ConnectAction(
+                connected = false,
+                connecting = false,
+                connectEnabled = false,
+                onConnectClick = {},
+                onDisconnectClick = {},
             )
             OtherConnectSection(
                 attachments = emptyList(),

@@ -62,10 +62,9 @@ class LocalAppsViewModel(
                     snapshot.copy(
                         apps = apps,
                         loading = false,
-                        operationStatus =
-                            OperationStatus.Success(
-                                appString(R.string.localapps_loaded_count, apps.size)
-                            ),
+                        // The populated list already reports a successful read; keep the status
+                        // area for in-flight, failed and install feedback.
+                        operationStatus = OperationStatus.Idle,
                     )
                 }
             } catch (error: Throwable) {

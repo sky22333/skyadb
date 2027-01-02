@@ -121,6 +121,11 @@ internal fun AppsContent(
     onConfirmPendingAction: () -> Unit,
 ) {
     val filteredApps = remember(uiState.apps, uiState.filter, uiState.query) { uiState.filteredApps }
+    // Filters only make sense once there is a list to search or a read is in flight; a failed
+    // or empty read shows a single bare empty state instead of an empty search bar, a zero-count
+    // header and a status card stacked on top of each other.
+    val showFilters = uiState.loading || uiState.apps.isNotEmpty()
+    val showEmpty = !uiState.loading && filteredApps.isEmpty()
     // Keep the last anchor and app mounted so the root-hosted glass menu can animate out after
     // closing; the root host draws it outside the page recording so its glass samples the page.
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -134,52 +139,41 @@ internal fun AppsContent(
             TopBarAction(icon = AppSymbols.Refresh, contentDescription = stringResource(R.string.apps_refresh_list_desc), onClick = onRefreshClick)
         },
     ) {
-        item(key = "filters") {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                TextField(
-                    value = uiState.query,
-                    onValueChange = onQueryChanged,
+        if (showFilters) {
+            item(key = "filters") {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.apps_search_label),
-                    singleLine = true,
-                )
-                AppFilterRow(
-                    selected = uiState.filter,
-                    apps = uiState.apps,
-                    onFilterChanged = onFilterChanged,
-                )
-                // Page-level status shares the card notice pattern used by Home/Device/Download
-                // instead of floating as bare red text between the filters and the list header.
-                if (uiState.operationStatus != OperationStatus.Idle) {
-                    AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-                        OperationStatusView(status = uiState.operationStatus)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    TextField(
+                        value = uiState.query,
+                        onValueChange = onQueryChanged,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = stringResource(R.string.apps_search_label),
+                        singleLine = true,
+                    )
+                    AppFilterRow(
+                        selected = uiState.filter,
+                        apps = uiState.apps,
+                        onFilterChanged = onFilterChanged,
+                    )
+                    // Page-level status shares the card notice pattern used by Home/Device/Download
+                    // instead of floating as bare red text between the filters and the list header.
+                    if (uiState.operationStatus != OperationStatus.Idle) {
+                        AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                            OperationStatusView(status = uiState.operationStatus)
+                        }
                     }
                 }
             }
         }
-        item(key = "header") {
-            SectionHeader(
-                title = stringResource(R.string.apps_list_title),
-                description = if (uiState.loading && uiState.apps.isEmpty()) {
-                    null
-                } else {
-                    stringResource(R.string.apps_list_desc_format, filteredApps.size)
-                },
-            )
-        }
-        if (!uiState.loading && filteredApps.isEmpty()) {
-            item(key = "empty") {
-                AppCard {
-                    EmptyState(
-                        title = stringResource(R.string.apps_empty_title),
-                        message = stringResource(R.string.apps_empty_message),
-                    )
-                }
+        if (filteredApps.isNotEmpty()) {
+            item(key = "header") {
+                SectionHeader(
+                    title = stringResource(R.string.apps_list_title),
+                    description = stringResource(R.string.apps_list_desc_format, filteredApps.size),
+                )
             }
-        } else {
             filteredApps.forEachIndexed { index, app ->
                 item(key = app.packageName, contentType = "app") {
                     CardSegment(
@@ -203,6 +197,13 @@ internal fun AppsContent(
                         )
                     }
                 }
+            }
+        } else if (showEmpty) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.apps_empty_title),
+                    message = stringResource(R.string.apps_empty_message),
+                )
             }
         }
     }

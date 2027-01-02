@@ -82,7 +82,6 @@
     <string name="home_usb_no_devices">No USB devices detected</string>
     <string name="home_hero_connected">Device connected</string>
     <string name="home_hero_disconnected">No device connected</string>
-    <string name="home_connect_need_endpoint">Enter address to connect</string>
     <string name="home_pair_action">Wireless pairing</string>
     <string name="home_discover_action">Discover devices</string>
 
@@ -119,7 +118,7 @@
     <string name="apps_list_title">App list</string>
     <string name="apps_list_desc_format">%1$d total</string>
     <string name="apps_empty_title">No apps</string>
-    <string name="apps_empty_message">Connect a device and refresh to see apps here.</string>
+    <string name="apps_empty_message">Connect a device and refresh.</string>
     <string name="apps_confirm_uninstall_title">Uninstall this app?</string>
     <string name="apps_confirm_enable_title">Enable this app?</string>
     <string name="apps_confirm_freeze_title">Freeze this app?</string>
@@ -146,8 +145,8 @@
     <string name="local_apps_search_label">Search local apps</string>
     <string name="local_apps_user_apps_title">User apps</string>
     <string name="local_apps_list_desc_format">%1$d apps · launchable single-APK apps only</string>
-    <string name="local_apps_empty_title">No apps to show</string>
-    <string name="local_apps_empty_message">No user apps were found, or the current search has no results.</string>
+    <string name="local_apps_empty_title">No apps</string>
+    <string name="local_apps_empty_message">No apps found. Refresh or adjust the search.</string>
     <string name="local_apps_install_unsupported">Unsupported</string>
     <string name="local_apps_unknown_size">Unknown size</string>
 
@@ -213,8 +212,7 @@
 
     <!-- Shell screen -->
     <string name="shell_title">Shell command</string>
-    <string name="shell_command_input_title">Command input</string>
-    <string name="shell_command_label">Shell command</string>
+    <string name="shell_command_label">Enter a shell command</string>
     <string name="shell_command_placeholder">e.g. getprop ro.product.model</string>
     <string name="fastboot_console_title">Fastboot commands</string>
     <string name="fastboot_summary_title">Device summary</string>
@@ -273,7 +271,8 @@
     <string name="syslog_content_title">Log content</string>
     <string name="syslog_content_desc_format">Showing %1$d / %2$d lines</string>
     <string name="syslog_empty_title">No logs</string>
-    <string name="syslog_empty_message">Tap refresh in the top right to read recent logs.</string>
+    <string name="syslog_empty_message">Tap refresh in the top right.</string>
+    <string name="syslog_no_match">No matching logs.</string>
     <string name="syslog_keyword_label">Keyword</string>
     <string name="syslog_clip_label">System log</string>
     <string name="syslog_copied_toast">Current log copied</string>
@@ -284,7 +283,7 @@
     <string name="diagnostics_recent_errors_title">Recent errors</string>
     <string name="diagnostics_count_format">%1$d items</string>
     <string name="diagnostics_empty_title">No diagnostic logs</string>
-    <string name="diagnostics_empty_message">Connection or feature failures are automatically recorded here.</string>
+    <string name="diagnostics_empty_message">Connection and feature failures are recorded here.</string>
 
     <!-- Pairing screen -->
     <string name="pairing_guide_title">Instructions</string>
@@ -626,7 +625,6 @@
     <string name="apps_filter_user">User apps</string>
     <string name="apps_filter_system">System apps</string>
     <string name="apps_loading_list">Loading app list</string>
-    <string name="apps_loaded_count">Loaded %1$d apps</string>
     <string name="apps_launching">Launching %1$s</string>
     <string name="apps_stopping">Stopping %1$s</string>
     <string name="apps_uninstalling">Uninstalling %1$s</string>
@@ -639,7 +637,6 @@
 
     <!-- ViewModel operation status: Local apps -->
     <string name="localapps_loading">Loading local apps</string>
-    <string name="localapps_loaded_count">Loaded %1$d launchable user apps</string>
     <string name="localapps_op_read">Read local apps</string>
     <string name="localapps_read_failed">Failed to read local apps</string>
     <string name="localapps_confirm_read_permission">Please confirm the system allows reading the installed app list.</string>

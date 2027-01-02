@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sky22333.skyadb.R
-import com.sky22333.skyadb.ui.components.AppCard
 import com.sky22333.skyadb.ui.components.AppListPage
 import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.CardSegment
@@ -152,28 +151,19 @@ internal fun SystemLogContent(
                 OperationStatusView(status = uiState.status, showProgress = uiState.loading)
             }
         }
-        item(key = "content-header") {
-            SectionHeader(
-                title = stringResource(R.string.syslog_content_title),
-                trailing = {
-                    Text(
-                        text = stringResource(R.string.syslog_content_desc_format, filteredLogs.size, uiState.logs.size),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        style = MiuixTheme.textStyles.footnote1,
-                    )
-                },
-            )
-        }
-        if (filteredLogs.isEmpty()) {
-            item(key = "empty") {
-                AppCard {
-                    EmptyState(
-                        title = stringResource(R.string.syslog_empty_title),
-                        message = stringResource(R.string.syslog_empty_message),
-                    )
-                }
+        if (filteredLogs.isNotEmpty()) {
+            item(key = "content-header") {
+                SectionHeader(
+                    title = stringResource(R.string.syslog_content_title),
+                    trailing = {
+                        Text(
+                            text = stringResource(R.string.syslog_content_desc_format, filteredLogs.size, uiState.logs.size),
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = MiuixTheme.textStyles.footnote2,
+                        )
+                    },
+                )
             }
-        } else {
             visibleLogs.forEachIndexed { index, line ->
                 item(key = visibleKeys[index], contentType = "log-line") {
                     CardSegment(
@@ -183,6 +173,15 @@ internal fun SystemLogContent(
                         LogLine(line = line)
                     }
                 }
+            }
+        } else {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.syslog_empty_title),
+                    message = stringResource(
+                        if (uiState.logs.isEmpty()) R.string.syslog_empty_message else R.string.syslog_no_match,
+                    ),
+                )
             }
         }
     }

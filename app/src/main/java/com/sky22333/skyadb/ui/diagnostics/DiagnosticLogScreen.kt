@@ -25,7 +25,6 @@ import com.sky22333.skyadb.R
 import com.sky22333.skyadb.diagnostics.DiagnosticFormatter
 import com.sky22333.skyadb.diagnostics.DiagnosticLog
 import com.sky22333.skyadb.diagnostics.DiagnosticModule
-import com.sky22333.skyadb.ui.components.AppCard
 import com.sky22333.skyadb.ui.components.AppListPage
 import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.CardSegment
@@ -94,22 +93,20 @@ private fun DiagnosticLogContent(
             )
         },
     ) {
-        item(key = "header") {
-            SectionHeader(
-                title = stringResource(R.string.diagnostics_recent_errors_title),
-                description = stringResource(R.string.diagnostics_count_format, logs.size),
-            )
-        }
         if (logs.isEmpty()) {
             item(key = "empty") {
-                AppCard {
-                    EmptyState(
-                        title = stringResource(R.string.diagnostics_empty_title),
-                        message = stringResource(R.string.diagnostics_empty_message),
-                    )
-                }
+                EmptyState(
+                    title = stringResource(R.string.diagnostics_empty_title),
+                    message = stringResource(R.string.diagnostics_empty_message),
+                )
             }
         } else {
+            item(key = "header") {
+                SectionHeader(
+                    title = stringResource(R.string.diagnostics_recent_errors_title),
+                    description = stringResource(R.string.diagnostics_count_format, logs.size),
+                )
+            }
             logs.forEachIndexed { index, log ->
                 item(key = log.id, contentType = "diagnostic-log") {
                     CardSegment(

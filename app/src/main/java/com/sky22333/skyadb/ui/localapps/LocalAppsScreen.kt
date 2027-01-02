@@ -70,6 +70,10 @@ private fun LocalAppsContent(
     onInstallClick: (LocalInstalledApp) -> Unit,
 ) {
     val filteredApps = remember(uiState.apps, uiState.query) { uiState.filteredApps }
+    // Same rule as the device apps list: only show the search/status area when there is a list
+    // to filter or a read in flight, and otherwise show one bare empty state.
+    val showFilters = uiState.loading || uiState.apps.isNotEmpty()
+    val showEmpty = !uiState.loading && filteredApps.isEmpty()
     AppListPage(
         title = stringResource(R.string.local_apps_title),
         onBack = onBackClick,
@@ -78,47 +82,36 @@ private fun LocalAppsContent(
             TopBarAction(icon = AppSymbols.Refresh, contentDescription = stringResource(R.string.local_apps_refresh_desc), onClick = onRefreshClick, enabled = !uiState.loading)
         },
     ) {
-        item(key = "search") {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                TextField(
-                    value = uiState.query,
-                    onValueChange = onQueryChanged,
+        if (showFilters) {
+            item(key = "search") {
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.local_apps_search_label),
-                    singleLine = true,
-                )
-                // Match Home/Apps/Shell: page-level status lives in a card notice inset to the
-                // same 16dp rhythm as the list header instead of bare text at the page edge.
-                if (uiState.operationStatus != OperationStatus.Idle) {
-                    AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-                        OperationStatusView(status = uiState.operationStatus)
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    TextField(
+                        value = uiState.query,
+                        onValueChange = onQueryChanged,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = stringResource(R.string.local_apps_search_label),
+                        singleLine = true,
+                    )
+                    // Match Home/Apps/Shell: page-level status lives in a card notice inset to the
+                    // same 16dp rhythm as the list header instead of bare text at the page edge.
+                    if (uiState.operationStatus != OperationStatus.Idle) {
+                        AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                            OperationStatusView(status = uiState.operationStatus)
+                        }
                     }
                 }
             }
         }
-        item(key = "header") {
-            SectionHeader(
-                title = stringResource(R.string.local_apps_user_apps_title),
-                description = if (uiState.loading && uiState.apps.isEmpty()) {
-                    null
-                } else {
-                    stringResource(R.string.local_apps_list_desc_format, filteredApps.size)
-                },
-            )
-        }
-        if (!uiState.loading && filteredApps.isEmpty()) {
-            item(key = "empty") {
-                AppCard {
-                    EmptyState(
-                        title = stringResource(R.string.local_apps_empty_title),
-                        message = stringResource(R.string.local_apps_empty_message),
-                    )
-                }
+        if (filteredApps.isNotEmpty()) {
+            item(key = "header") {
+                SectionHeader(
+                    title = stringResource(R.string.local_apps_user_apps_title),
+                    description = stringResource(R.string.local_apps_list_desc_format, filteredApps.size),
+                )
             }
-        } else {
             filteredApps.forEachIndexed { index, app ->
                 item(key = app.packageName, contentType = "local-app") {
                     CardSegment(
@@ -132,6 +125,13 @@ private fun LocalAppsContent(
                         )
                     }
                 }
+            }
+        } else if (showEmpty) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.local_apps_empty_title),
+                    message = stringResource(R.string.local_apps_empty_message),
+                )
             }
         }
     }

@@ -6,12 +6,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -37,17 +34,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.sky22333.skyadb.R
 import com.sky22333.skyadb.model.OperationStatus
 import com.sky22333.skyadb.ui.components.GlassActionButton
+import com.sky22333.skyadb.ui.components.InlineTextAction
 import com.sky22333.skyadb.ui.components.AppCard
 import com.sky22333.skyadb.ui.components.AppListPage
-import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.OperationStatusView
 import com.sky22333.skyadb.ui.components.SectionHeader
-import com.sky22333.skyadb.ui.components.TopBarAction
 import com.sky22333.skyadb.ui.components.TextField
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import com.sky22333.skyadb.ui.theme.AppDimens
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
@@ -111,6 +106,7 @@ private fun ShellContent(
         title = stringResource(if (uiState.fastboot) R.string.fastboot_console_title else R.string.shell_title),
         onBack = onBackClick,
         bottomPadding = bottomPadding,
+        verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
     ) {
         if (uiState.fastboot) {
             item(key = "fastboot-controls") {
@@ -139,55 +135,51 @@ private fun ShellCommandSection(
     onCommandChanged: (String) -> Unit,
     onExecuteClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SectionHeader(title = stringResource(R.string.shell_command_input_title))
-        Column(
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(AppDimens.FieldGap),
+    ) {
+        TextField(
+            value = uiState.command,
+            enabled = uiState.operationStatus !is OperationStatus.Running && !uiState.summaryLoading,
+            onValueChange = onCommandChanged,
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            label = stringResource(
+                if (uiState.fastboot) R.string.fastboot_console_title else R.string.shell_command_label,
+            ),
+            minLines = 1,
+            maxLines = 4,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+        )
+        val hint = if (uiState.command.isBlank()) {
+            stringResource(
+                if (uiState.fastboot) R.string.fastboot_command_placeholder else R.string.shell_command_placeholder,
+            )
+        } else {
+            stringResource(
+                if (uiState.fastboot) R.string.fastboot_command_input_hint else R.string.adb_command_input_hint,
+            )
+        }
+        Text(
+            text = hint,
+            // Align the hint with the text inside the glass field (12dp page padding + 16dp
+            // card inset) instead of the page edge.
+            modifier = Modifier.padding(horizontal = 16.dp),
+            style = MiuixTheme.textStyles.footnote1,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+        )
+        GlassActionButton(
+            onClick = onExecuteClick,
+            enabled = uiState.executeEnabled && !uiState.summaryLoading,
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            TextField(
-                value = uiState.command,
-                enabled = uiState.operationStatus !is OperationStatus.Running && !uiState.summaryLoading,
-                onValueChange = onCommandChanged,
-                modifier = Modifier.fillMaxWidth(),
-                label = stringResource(
-                    if (uiState.fastboot) R.string.fastboot_console_title else R.string.shell_command_label,
-                ),
-                minLines = 1,
-                maxLines = 4,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+            Text(text = stringResource(R.string.action_execute), style = MiuixTheme.textStyles.button)
+        }
+        if (uiState.operationStatus != OperationStatus.Idle) {
+            OperationStatusView(
+                status = uiState.operationStatus,
+                modifier = Modifier.padding(horizontal = 2.dp),
             )
-            val hint = if (uiState.command.isBlank()) {
-                stringResource(
-                    if (uiState.fastboot) R.string.fastboot_command_placeholder else R.string.shell_command_placeholder,
-                )
-            } else {
-                stringResource(
-                    if (uiState.fastboot) R.string.fastboot_command_input_hint else R.string.adb_command_input_hint,
-                )
-            }
-            Text(
-                text = hint,
-                // Align the hint with the text inside the glass field (12dp page padding + 16dp
-                // card inset) instead of the page edge.
-                modifier = Modifier.padding(horizontal = 16.dp),
-                style = MiuixTheme.textStyles.footnote1,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            if (uiState.operationStatus != OperationStatus.Idle) {
-                AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-                    OperationStatusView(status = uiState.operationStatus)
-                }
-            }
-            GlassActionButton(
-                onClick = onExecuteClick,
-                enabled = uiState.executeEnabled && !uiState.summaryLoading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(imageVector = AppSymbols.Play, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = stringResource(R.string.action_execute))
-            }
         }
     }
 }
@@ -197,23 +189,26 @@ private fun ShellOutputSection(output: String, onCopy: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionHeader(
             title = stringResource(R.string.shell_output_title),
-            trailing = {
-                TopBarAction(
-                    icon = AppSymbols.Copy,
-                    contentDescription = stringResource(R.string.command_copy_result),
-                    onClick = onCopy,
-                    enabled = output.isNotBlank(),
-                )
+            trailing = if (output.isNotBlank()) {
+                {
+                    InlineTextAction(
+                        text = stringResource(R.string.command_copy_result),
+                        onClick = onCopy,
+                    )
+                }
+            } else {
+                null
             },
         )
-        AppCard(insideMargin = PaddingValues(16.dp)) {
-            if (output.isBlank()) {
-                Text(
-                    text = stringResource(R.string.shell_no_output),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.footnote1,
-                )
-            } else {
+        if (output.isBlank()) {
+            Text(
+                text = stringResource(R.string.shell_no_output),
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = MiuixTheme.textStyles.footnote1,
+            )
+        } else {
+            AppCard(insideMargin = PaddingValues(16.dp)) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -239,14 +234,15 @@ internal fun ShellHistorySection(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         SectionHeader(title = stringResource(R.string.shell_history_title))
-        AppCard(insideMargin = PaddingValues(16.dp)) {
-            if (history.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.shell_no_history),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.footnote1,
-                )
-            } else {
+        if (history.isEmpty()) {
+            Text(
+                text = stringResource(R.string.shell_no_history),
+                modifier = Modifier.padding(horizontal = 16.dp),
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = MiuixTheme.textStyles.footnote1,
+            )
+        } else {
+            AppCard(insideMargin = PaddingValues(16.dp)) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

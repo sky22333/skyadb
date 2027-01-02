@@ -38,11 +38,13 @@ class DeviceAppsProbeTest {
             stream.close()
             InstrumentationRegistry.getInstrumentation().runOnMainSync { viewModel.loadApps(force = true) }
             val result = withTimeout(30_000) {
-                while (viewModel.uiState.value.operationStatus is OperationStatus.Idle ||
-                    viewModel.uiState.value.operationStatus is OperationStatus.Running) delay(50)
+                while (viewModel.uiState.value.loading) delay(50)
                 viewModel.uiState.value.operationStatus
             }
-            assertTrue("Refresh should restart the probe after stream failure: $result", result is OperationStatus.Success)
+            assertTrue(
+                "Refresh should restart the probe after stream failure: $result",
+                viewModel.uiState.value.apps.isNotEmpty() && result !is OperationStatus.Failed,
+            )
         } finally {
             val method = AppsViewModel::class.java.getDeclaredMethod("onCleared").apply { isAccessible = true }
             method.invoke(viewModel)

@@ -423,7 +423,7 @@ private fun MirrorStatus(
             when (status) {
                 is OperationStatus.Running -> Text(status.text, color = Color.White)
                 is OperationStatus.Failed -> {
-                    Text(status.text, color = Color(0xFFFF8A80))
+                    Text(status.text, color = Color.White)
                     Text(
                         status.suggestion,
                         color = Color.White.copy(alpha = 0.72f),

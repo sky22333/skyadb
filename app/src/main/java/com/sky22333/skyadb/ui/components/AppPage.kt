@@ -380,7 +380,7 @@ fun SectionHeader(
                     text = description,
                     modifier = Modifier.padding(top = 2.dp),
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.footnote1,
+                    style = MiuixTheme.textStyles.footnote2,
                 )
             }
         }

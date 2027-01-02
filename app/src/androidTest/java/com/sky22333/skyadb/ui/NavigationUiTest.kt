@@ -87,15 +87,14 @@ class NavigationUiTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         val field = compose.onAllNodes(hasSetTextAction()).onFirst()
         val connect = compose.onNodeWithText(appString(R.string.action_connect))
-        val connectIdle = compose.onNodeWithText(appString(R.string.home_connect_need_endpoint))
         field.performTextReplacement("192.168.1.20:70000")
-        connectIdle.assertIsNotEnabled()
+        connect.assertIsNotEnabled()
         field.performTextReplacement("192.168.1.20:5555")
         connect.assertHasClickAction()
         field.performTextReplacement("192.168.1.20")
         connect.assertHasClickAction()
         field.performTextReplacement("192.168.1.20:")
-        connectIdle.assertIsNotEnabled()
+        connect.assertIsNotEnabled()
     }
 
     @Test

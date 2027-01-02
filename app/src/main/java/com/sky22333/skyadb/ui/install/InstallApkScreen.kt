@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -24,12 +21,10 @@ import com.sky22333.skyadb.ui.components.GlassActionButton
 import com.sky22333.skyadb.ui.components.GlassActionButtonDefaults
 import com.sky22333.skyadb.ui.components.AppCard
 import com.sky22333.skyadb.ui.components.AppListPage
-import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.OperationStatusView
 import com.sky22333.skyadb.ui.components.SectionHeader
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import com.sky22333.skyadb.ui.theme.AppDimens
-import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -61,10 +56,12 @@ internal fun InstallApkContent(
     onPickClick: () -> Unit,
     onInstallClick: () -> Unit,
 ) {
+    val hasApk = uiState.selectedName != null
     AppListPage(
         title = stringResource(R.string.install_apk_title),
         onBack = onBackClick,
         bottomPadding = bottomPadding,
+        verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
     ) {
         item(key = "pick") {
             Column(
@@ -96,23 +93,29 @@ internal fun InstallApkContent(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(AppDimens.FieldGap),
                 ) {
+                    // Highlight whichever step comes next: picking first, then installing.
                     GlassActionButton(
                         onClick = onPickClick,
-                        colors = GlassActionButtonDefaults.tonalColors(),
+                        colors = if (hasApk) {
+                            GlassActionButtonDefaults.tonalColors()
+                        } else {
+                            GlassActionButtonDefaults.primaryColors()
+                        },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(imageVector = AppSymbols.Folder, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.action_pick_apk), maxLines = 1)
+                        Text(stringResource(R.string.action_pick_apk), maxLines = 1, style = MiuixTheme.textStyles.button)
                     }
                     GlassActionButton(
                         onClick = onInstallClick,
                         enabled = uiState.installEnabled,
+                        colors = if (hasApk) {
+                            GlassActionButtonDefaults.primaryColors()
+                        } else {
+                            GlassActionButtonDefaults.tonalColors()
+                        },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(imageVector = AppSymbols.Install, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.nav_install), maxLines = 1)
+                        Text(stringResource(R.string.nav_install), maxLines = 1, style = MiuixTheme.textStyles.button)
                     }
                 }
             }

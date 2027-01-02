@@ -118,7 +118,9 @@ class AppsViewModel(
                         apps = apps,
                         iconRevision = snapshot.iconRevision + 1,
                         loading = false,
-                        operationStatus = OperationStatus.Success(appString(R.string.apps_loaded_count, apps.size)),
+                        // The populated list and its count already report a successful read;
+                        // keep the status area for in-flight, failed and user-action feedback.
+                        operationStatus = OperationStatus.Idle,
                     )
                 }
             } catch (error: Exception) {

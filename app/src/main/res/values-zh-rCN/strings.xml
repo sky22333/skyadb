@@ -113,7 +113,7 @@
     <string name="apps_list_title">应用列表</string>
     <string name="apps_list_desc_format">共 %1$d 个</string>
     <string name="apps_empty_title">暂无应用</string>
-    <string name="apps_empty_message">连接设备并刷新后，应用会显示在这里。</string>
+    <string name="apps_empty_message">连接设备后刷新。</string>
     <string name="apps_confirm_uninstall_title">确认卸载应用？</string>
     <string name="apps_confirm_enable_title">确认启用应用？</string>
     <string name="apps_confirm_freeze_title">确认冻结应用？</string>
@@ -140,8 +140,8 @@
     <string name="local_apps_search_label">搜索本机应用</string>
     <string name="local_apps_user_apps_title">用户应用</string>
     <string name="local_apps_list_desc_format">共 %1$d 个 · 仅支持可启动的单 APK 应用</string>
-    <string name="local_apps_empty_title">暂无可显示应用</string>
-    <string name="local_apps_empty_message">没有读取到用户应用，或当前搜索没有结果。</string>
+    <string name="local_apps_empty_title">暂无应用</string>
+    <string name="local_apps_empty_message">未找到应用，可刷新或调整搜索。</string>
     <string name="local_apps_install_unsupported">暂不支持</string>
     <string name="local_apps_unknown_size">未知大小</string>
 
@@ -207,8 +207,7 @@
 
     <!-- Shell screen -->
     <string name="shell_title">Shell 命令</string>
-    <string name="shell_command_input_title">命令输入</string>
-    <string name="shell_command_label">Shell 命令</string>
+    <string name="shell_command_label">输入 Shell 命令</string>
     <string name="shell_command_placeholder">例如 getprop ro.product.model</string>
     <string name="fastboot_console_title">Fastboot 命令</string>
     <string name="fastboot_summary_title">设备摘要</string>
@@ -267,7 +266,8 @@
     <string name="syslog_content_title">日志内容</string>
     <string name="syslog_content_desc_format">显示 %1$d / %2$d 行</string>
     <string name="syslog_empty_title">暂无日志</string>
-    <string name="syslog_empty_message">点击右上角刷新读取最近日志。</string>
+    <string name="syslog_empty_message">点击右上角刷新。</string>
+    <string name="syslog_no_match">没有匹配的日志。</string>
     <string name="syslog_keyword_label">关键词</string>
     <string name="syslog_clip_label">系统日志</string>
     <string name="syslog_copied_toast">已复制当前日志</string>
@@ -278,7 +278,7 @@
     <string name="diagnostics_recent_errors_title">最近错误</string>
     <string name="diagnostics_count_format">%1$d 条</string>
     <string name="diagnostics_empty_title">暂无诊断日志</string>
-    <string name="diagnostics_empty_message">连接或功能执行失败时，会自动记录到这里。</string>
+    <string name="diagnostics_empty_message">连接或功能失败时会自动记录。</string>
 
     <!-- Pairing screen -->
     <string name="pairing_guide_title">使用说明</string>
@@ -620,7 +620,6 @@
     <string name="apps_filter_user">用户应用</string>
     <string name="apps_filter_system">系统应用</string>
     <string name="apps_loading_list">正在读取应用列表</string>
-    <string name="apps_loaded_count">已读取 %1$d 个应用</string>
     <string name="apps_launching">正在启动 %1$s</string>
     <string name="apps_stopping">正在停止 %1$s</string>
     <string name="apps_uninstalling">正在卸载 %1$s</string>
@@ -633,7 +632,6 @@
 
     <!-- ViewModel operation status: Local apps -->
     <string name="localapps_loading">正在读取本机应用</string>
-    <string name="localapps_loaded_count">已读取 %1$d 个可启动用户应用</string>
     <string name="localapps_op_read">读取本机应用</string>
     <string name="localapps_read_failed">读取本机应用失败</string>
     <string name="localapps_confirm_read_permission">请确认系统允许读取已安装应用列表。</string>
@@ -860,7 +858,6 @@
     <string name="home_usb_no_devices">未检测到 USB 设备</string>
     <string name="home_hero_connected">已连接设备</string>
     <string name="home_hero_disconnected">未连接设备</string>
-    <string name="home_connect_need_endpoint">输入地址后连接</string>
     <string name="home_pair_action">无线配对</string>
     <string name="home_discover_action">发现设备</string>
     <string name="settings_group_connection">连接</string>
