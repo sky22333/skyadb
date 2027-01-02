@@ -67,6 +67,7 @@ import com.sky22333.skyadb.model.OperationStatus
 import com.sky22333.skyadb.model.RemoteFileEntry
 import com.sky22333.skyadb.ui.components.AppDialog
 import com.sky22333.skyadb.ui.components.AppGlassTopBar
+import com.sky22333.skyadb.ui.components.AppRootOverlay
 import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.CardSegment
 import com.sky22333.skyadb.ui.components.EmptyState
@@ -246,7 +247,6 @@ internal fun FileManagerContent(
         onActivatePane(pane)
         menuEntry = pane to entry
     }
-    // The glass menu renders in place, so its host must be a full-page BoxScope, not the row.
     val moreAnchor = rememberGlassPopupAnchor()
     var moreExpanded by remember { mutableStateOf(false) }
 
@@ -461,20 +461,22 @@ internal fun FileManagerContent(
             }
         })
     }
-    GlassIconDropdownMenu(
-        show = moreExpanded && !transferring,
-        onDismissRequest = { moreExpanded = false },
-        anchor = moreAnchor,
-        anchorContent = {
-            Icon(
-                imageVector = AppSymbols.More,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp),
-            )
-        },
-        entry = moreEntries,
-        backdrop = LocalPageBackdrop.current,
-    )
+    AppRootOverlay("files-more-menu") {
+        GlassIconDropdownMenu(
+            show = moreExpanded && !transferring,
+            onDismissRequest = { moreExpanded = false },
+            anchor = moreAnchor,
+            anchorContent = {
+                Icon(
+                    imageVector = AppSymbols.More,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                )
+            },
+            entry = moreEntries,
+            backdrop = LocalPageBackdrop.current,
+        )
+    }
     }
 
     val actionDialog = rememberDialogMounted(menuEntry)

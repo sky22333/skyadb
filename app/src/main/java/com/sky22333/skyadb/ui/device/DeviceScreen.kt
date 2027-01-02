@@ -1,12 +1,10 @@
 package com.sky22333.skyadb.ui.device
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -43,6 +41,7 @@ import com.sky22333.skyadb.ui.components.AppCard
 import com.sky22333.skyadb.ui.components.AppIcons
 import com.sky22333.skyadb.ui.components.AppListPage
 import com.sky22333.skyadb.ui.components.AppStatusBadge
+import com.sky22333.skyadb.ui.components.AppRootOverlay
 import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.OperationStatusView
 import com.sky22333.skyadb.ui.components.QuickAction
@@ -134,11 +133,9 @@ internal fun DeviceContent(
     val infoLabel = stringResource(R.string.section_system_info)
     val rebootLabel = stringResource(R.string.fastboot_reboot_to)
     val connected = uiState.connectionState == ConnectionState.Connected
-    // Menus render in place and need a full-page BoxScope host shared with their anchor button.
     val rebootAnchor = rememberGlassPopupAnchor()
     var rebootExpanded by remember { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize()) {
     AppListPage(
         title = stringResource(R.string.device_details_title),
         bottomPadding = bottomPadding,
@@ -308,25 +305,25 @@ internal fun DeviceContent(
             }
         }
     }
-    val rebootEntries = DropdownEntry(
-        RebootMode.entries.map { mode ->
-            DropdownItem(text = stringResource(mode.label), onClick = { onReboot(mode) })
-        },
-    )
-    GlassIconDropdownMenu(
-        show = rebootExpanded,
-        onDismissRequest = { rebootExpanded = false },
-        anchor = rebootAnchor,
-        anchorContent = {
-            Icon(
-                imageVector = AppSymbols.Power,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-            )
-        },
-        entry = rebootEntries,
-        backdrop = LocalPageBackdrop.current,
-    )
+    AppRootOverlay("device-reboot-menu") {
+        GlassIconDropdownMenu(
+            show = rebootExpanded,
+            onDismissRequest = { rebootExpanded = false },
+            anchor = rebootAnchor,
+            anchorContent = {
+                Icon(
+                    imageVector = AppSymbols.Power,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+            },
+            entry = DropdownEntry(
+                RebootMode.entries.map { mode ->
+                    DropdownItem(text = stringResource(mode.label), onClick = { onReboot(mode) })
+                },
+            ),
+            backdrop = LocalPageBackdrop.current,
+        )
     }
     DeviceInfoDialog(
         visible = showInfo && connected,
@@ -389,10 +386,11 @@ private fun DeviceHeroCard(
                 }
                 if (connected) {
                     if (!uiState.rebooting) {
+                        // Content button inside the page recording: use the opaque fallback fill
+                        // rather than sampling the layer it is drawn into.
                         GlassIconButton(
                             onClick = onRebootMenuClick,
                             size = 40.dp,
-                            backdrop = LocalPageBackdrop.current,
                             modifier = Modifier
                                 .glassPopupAnchor(rebootAnchor, cornerRadius = 20.dp)
                                 .semantics { contentDescription = rebootLabel },

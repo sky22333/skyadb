@@ -64,7 +64,10 @@ import com.sky22333.skyadb.data.StorageReadErrors
 import com.sky22333.skyadb.ui.ai.AiScreen
 import com.sky22333.skyadb.ui.ai.AiSettingsScreen
 import com.sky22333.skyadb.ui.apps.AppsScreen
+import com.sky22333.skyadb.ui.components.AppOverlayHost
+import com.sky22333.skyadb.ui.components.AppOverlayHostState
 import com.sky22333.skyadb.ui.components.AppSymbols
+import com.sky22333.skyadb.ui.components.LocalAppOverlayHost
 import com.sky22333.skyadb.ui.components.LocalPageStartPadding
 import com.sky22333.skyadb.ui.components.LocalWideLayout
 import com.sky22333.skyadb.ui.components.rememberDialogMounted
@@ -106,6 +109,7 @@ import top.yukonga.miuix.kmp.nav.transition.NavSettleSpec
 import top.yukonga.miuix.kmp.nav.transition.NavTransition
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 
 @Serializable
 private data class Route(val name: String) : NavKey
@@ -188,6 +192,7 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
     // whole window as a live video surface and needs no page recording at all.
     val pageBackdrop = if (blurActive && current != MirrorRoute) rememberLayerBackdrop(backgroundColor = surface) else null
     val railBackdrop = if (blurActive && current == RootRoute) rememberLayerBackdrop(backgroundColor = surface) else null
+    val overlayHost = remember { AppOverlayHostState() }
     val alignedRailInsets = remember(safeInsets) {
         safeInsets.union(WindowInsets(top = GlassNavigationRailDefaults.MinTopInset))
     }
@@ -205,6 +210,7 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
         val showBottomNavigation = showBottomBar && !wide
         val showRail = showBottomBar && wide
         val recordingRail = railBackdrop?.takeIf { showRail }
+        val pageStartPadding = if (showRail) RailReservedWidth else 0.dp
 
         val navLabels = bottomDestinations.map { stringResource(it.labelRes) }
         val navItems = remember(navLabels) {
@@ -223,6 +229,21 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
             modifier = Modifier.fillMaxSize(),
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0),
+            // In-place glass popups register here so they render outside the page backdrop
+            // recording and can sample the page behind them; overlay dialogs draw above them.
+            popupHost = {
+                CompositionLocalProvider(
+                    LocalWideLayout provides wide,
+                    LocalPageStartPadding provides pageStartPadding,
+                    LocalPageBackdrop provides pageBackdrop,
+                    LocalAppOverlayHost provides overlayHost,
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AppOverlayHost(state = overlayHost)
+                        MiuixPopupHost()
+                    }
+                }
+            },
             bottomBar = {
                 if (showBottomNavigation) {
                     Box(
@@ -251,8 +272,9 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
             val aiBottomInset = (if (showBottomNavigation) maxOf(barBottomPadding, bottomInset) else bottomInset) + 4.dp
             CompositionLocalProvider(
                 LocalWideLayout provides wide,
-                LocalPageStartPadding provides if (showRail) RailReservedWidth else 0.dp,
+                LocalPageStartPadding provides pageStartPadding,
                 LocalPageBackdrop provides pageBackdrop,
+                LocalAppOverlayHost provides overlayHost,
             ) {
                 Box(
                     modifier = Modifier

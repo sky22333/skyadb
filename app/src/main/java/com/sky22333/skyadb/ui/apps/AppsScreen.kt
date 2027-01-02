@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +37,7 @@ import com.sky22333.skyadb.model.OperationStatus
 import com.sky22333.skyadb.ui.components.AppCard
 import com.sky22333.skyadb.ui.components.AppDialog
 import com.sky22333.skyadb.ui.components.AppListPage
+import com.sky22333.skyadb.ui.components.AppRootOverlay
 import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.CardSegment
 import com.sky22333.skyadb.ui.components.TopBarAction
@@ -121,12 +121,11 @@ internal fun AppsContent(
     onConfirmPendingAction: () -> Unit,
 ) {
     val filteredApps = remember(uiState.apps, uiState.filter, uiState.query) { uiState.filteredApps }
-    // The glass icon menu renders in place, so it must live in a full-page BoxScope rather than
-    // next to the row button; keep the last anchor and app mounted so closing can animate out.
+    // Keep the last anchor and app mounted so the root-hosted glass menu can animate out after
+    // closing; the root host draws it outside the page recording so its glass samples the page.
     var menuApp by remember { mutableStateOf<AppInfo?>(null) }
     var menuAnchor by remember { mutableStateOf<GlassPopupAnchor?>(null) }
     var menuExpanded by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize()) {
     AppListPage(
         title = stringResource(R.string.apps_title),
         onBack = onBackClick,
@@ -207,31 +206,32 @@ internal fun AppsContent(
             }
         }
     }
-    val activeAnchor = menuAnchor
-    val activeApp = menuApp
-    if (activeAnchor != null && activeApp != null) {
-        GlassIconDropdownMenu(
-            show = menuExpanded,
-            onDismissRequest = { menuExpanded = false },
-            anchor = activeAnchor,
-            anchorContent = {
-                Icon(
-                    imageVector = AppSymbols.More,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                )
-            },
-            entry = appActionEntry(
-                app = activeApp,
-                onLaunchClick = onLaunchClick,
-                onStopClick = onStopClick,
-                onSetEnabledClick = onSetEnabledClick,
-                onExportClick = onExportClick,
-                onUninstallClick = onUninstallClick,
-            ),
-            backdrop = LocalPageBackdrop.current,
-        )
-    }
+    AppRootOverlay("apps-action-menu") {
+        val activeAnchor = menuAnchor
+        val activeApp = menuApp
+        if (activeAnchor != null && activeApp != null) {
+            GlassIconDropdownMenu(
+                show = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                anchor = activeAnchor,
+                anchorContent = {
+                    Icon(
+                        imageVector = AppSymbols.More,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                    )
+                },
+                entry = appActionEntry(
+                    app = activeApp,
+                    onLaunchClick = onLaunchClick,
+                    onStopClick = onStopClick,
+                    onSetEnabledClick = onSetEnabledClick,
+                    onExportClick = onExportClick,
+                    onUninstallClick = onUninstallClick,
+                ),
+                backdrop = LocalPageBackdrop.current,
+            )
+        }
     }
 
     PendingActionDialog(
@@ -378,10 +378,11 @@ internal fun AppActionMenu(
     onMenuClick: (GlassPopupAnchor) -> Unit,
 ) {
     val anchor = rememberGlassPopupAnchor()
+    // Content buttons sit inside the page recording, so they use the opaque glass-button
+    // fallback instead of sampling the layer they are drawn into.
     GlassIconButton(
         onClick = { onMenuClick(anchor) },
         size = 40.dp,
-        backdrop = LocalPageBackdrop.current,
         modifier = Modifier.glassPopupAnchor(anchor, cornerRadius = 20.dp),
     ) {
         Icon(
