@@ -23,7 +23,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -970,6 +972,42 @@ private fun AiConfigPage(
     AppListPage(
         title = stringResource(R.string.ai_config),
         onBack = onBack,
+        bottomBar = {
+            // Pinned footer: keeps cancel/save above the system navigation bar on three-button
+            // devices and visible without scrolling to the end of the settings list.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MiuixTheme.colorScheme.surface)
+                    .navigationBarsPadding()
+                    .imePadding(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = AppDimens.MaxContentWidth)
+                        .fillMaxWidth()
+                        .padding(horizontal = AppDimens.ScreenPadding, vertical = AppDimens.FieldGap),
+                    horizontalArrangement = Arrangement.spacedBy(AppDimens.DialogGap),
+                ) {
+                    GlassActionButton(
+                        onClick = onBack,
+                        enabled = !saving,
+                        colors = GlassActionButtonDefaults.tonalColors(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    GlassActionButton(
+                        onClick = { onSave(config) },
+                        enabled = !saving,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.ai_save))
+                    }
+                }
+            }
+        },
     ) {
         item(key = "model-service") {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -1151,30 +1189,6 @@ private fun AiConfigPage(
                             )
                         }
                     }
-                }
-            }
-        }
-        item(key = "actions") {
-            Row(
-                // The footer is not a section, so it must supply the group gap itself; the
-                // previous 4dp left it looking attached to the MCP card above.
-                modifier = Modifier.fillMaxWidth().padding(top = AppDimens.SectionGap, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                GlassActionButton(
-                    onClick = onBack,
-                    enabled = !saving,
-                    colors = GlassActionButtonDefaults.tonalColors(),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-                GlassActionButton(
-                    onClick = { onSave(config) },
-                    enabled = !saving,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(stringResource(R.string.ai_save))
                 }
             }
         }

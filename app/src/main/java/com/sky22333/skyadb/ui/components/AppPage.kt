@@ -206,6 +206,7 @@ fun AppListPage(
     subtitle: String = "",
     actions: @Composable RowScope.() -> Unit = {},
     bottomPadding: Dp = 0.dp,
+    bottomBar: @Composable () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: LazyListScope.() -> Unit,
@@ -248,6 +249,7 @@ fun AppListPage(
                 actions = actions,
             )
         },
+        bottomBar = bottomBar,
     ) { inner ->
         Box(
             modifier = Modifier
@@ -271,7 +273,10 @@ fun AppListPage(
                     override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = AppDimens.ScreenPadding
                     override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = AppDimens.ScreenPadding
                     override fun calculateTopPadding(): Dp = inner.calculateTopPadding() + 4.dp
-                    override fun calculateBottomPadding(): Dp = maxOf(bottomPadding, safeBottom) + 16.dp
+                    // Reserve the pinned bottom bar height too so the list can scroll its last
+                    // item fully above a page footer instead of hiding it behind the footer.
+                    override fun calculateBottomPadding(): Dp =
+                        maxOf(bottomPadding, safeBottom) + inner.calculateBottomPadding() + 16.dp
                 }
             }
             LazyColumn(

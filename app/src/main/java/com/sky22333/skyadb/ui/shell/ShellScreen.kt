@@ -167,10 +167,17 @@ private fun ShellCommandSection(
             }
             Text(
                 text = hint,
+                // Align the hint with the text inside the glass field (12dp page padding + 16dp
+                // card inset) instead of the page edge.
+                modifier = Modifier.padding(horizontal = 16.dp),
                 style = MiuixTheme.textStyles.footnote1,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
-            OperationStatusView(status = uiState.operationStatus)
+            if (uiState.operationStatus != OperationStatus.Idle) {
+                AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                    OperationStatusView(status = uiState.operationStatus)
+                }
+            }
             GlassActionButton(
                 onClick = onExecuteClick,
                 enabled = uiState.executeEnabled && !uiState.summaryLoading,

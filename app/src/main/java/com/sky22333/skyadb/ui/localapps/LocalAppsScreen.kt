@@ -2,6 +2,7 @@ package com.sky22333.skyadb.ui.localapps
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -89,7 +90,13 @@ private fun LocalAppsContent(
                     label = stringResource(R.string.local_apps_search_label),
                     singleLine = true,
                 )
-                OperationStatusView(status = uiState.operationStatus)
+                // Match Home/Apps/Shell: page-level status lives in a card notice inset to the
+                // same 16dp rhythm as the list header instead of bare text at the page edge.
+                if (uiState.operationStatus != OperationStatus.Idle) {
+                    AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                        OperationStatusView(status = uiState.operationStatus)
+                    }
+                }
             }
         }
         item(key = "header") {
