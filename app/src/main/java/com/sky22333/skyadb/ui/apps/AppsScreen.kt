@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -151,7 +152,13 @@ internal fun AppsContent(
                     apps = uiState.apps,
                     onFilterChanged = onFilterChanged,
                 )
-                OperationStatusView(status = uiState.operationStatus)
+                // Page-level status shares the card notice pattern used by Home/Device/Download
+                // instead of floating as bare red text between the filters and the list header.
+                if (uiState.operationStatus != OperationStatus.Idle) {
+                    AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                        OperationStatusView(status = uiState.operationStatus)
+                    }
+                }
             }
         }
         item(key = "header") {

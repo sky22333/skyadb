@@ -64,7 +64,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.TextFieldPreference
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -304,29 +303,19 @@ private fun ConnectSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val tileTint = if (connected) {
+                val iconTint = if (connected) {
                     MiuixTheme.colorScheme.primary
                 } else {
                     MiuixTheme.colorScheme.onSurfaceVariantSummary
                 }
-                val tileColor = if (connected) {
-                    MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
-                } else {
-                    MiuixTheme.colorScheme.surfaceContainerHigh
-                }
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .squircleBackground(color = tileColor, cornerRadius = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = if (connected) AppSymbols.Device else AppSymbols.Link,
-                        contentDescription = null,
-                        modifier = Modifier.size(26.dp),
-                        tint = tileTint,
-                    )
-                }
+                // The status glyph sits directly in the card row, matching the quick-action
+                // tiles and the device detail hero: no tinted tile behind the icon.
+                Icon(
+                    imageVector = if (connected) AppSymbols.Device else AppSymbols.Link,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = iconTint,
+                )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -405,10 +394,11 @@ private fun ConnectSection(
                 )
             }
         }
-        OperationStatusView(
-            status = operationStatus,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+        if (operationStatus != OperationStatus.Idle) {
+            AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                OperationStatusView(status = operationStatus)
+            }
+        }
     }
 }
 

@@ -63,7 +63,6 @@ import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
-import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -360,26 +359,14 @@ private fun DeviceHeroCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .squircleBackground(
-                            color = if (connected) {
-                                MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
-                            } else {
-                                MiuixTheme.colorScheme.surfaceContainerHigh
-                            },
-                            cornerRadius = 14.dp,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = AppSymbols.Device,
-                        contentDescription = null,
-                        modifier = Modifier.size(26.dp),
-                        tint = statusTint,
-                    )
-                }
+                // The status glyph sits directly in the card row, matching the home status card
+                // and the quick-action tiles: no tinted tile behind the icon.
+                Icon(
+                    imageVector = if (connected) AppSymbols.Device else AppSymbols.Link,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = statusTint,
+                )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp),

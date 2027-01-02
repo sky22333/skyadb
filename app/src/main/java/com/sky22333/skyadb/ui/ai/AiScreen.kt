@@ -98,6 +98,7 @@ import com.sky22333.skyadb.ui.components.GlassOverlayDialog
 import com.sky22333.skyadb.ui.components.GlassInputField
 import com.sky22333.skyadb.ui.components.SectionHeader
 import com.sky22333.skyadb.ui.components.TextField
+import com.sky22333.skyadb.ui.components.glassTextFieldColors
 import com.sky22333.skyadb.ui.components.rememberDialogMounted
 import com.sky22333.skyadb.ui.components.TopBarAction
 import com.sky22333.skyadb.ui.theme.LocalBlurActive
@@ -431,54 +432,70 @@ fun AiScreen(
                         color = if (inputSize > AI_INPUT_LIMIT) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
                 }
+                // OS4 glass composer: a solid surfaceContainer capsule (the same white/dark tone
+                // as cards) with 44dp glass actions. The 18dp vertical inside margin lifts the
+                // single-line bar to ~60dp, matching the old composer height, and the icon slots
+                // carry symmetric 8dp insets so controls never touch the capsule edge.
                 TextField(
                     value = input,
                     onValueChange = viewModel::updateDraft,
                     enabled = !state.historyLoading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = AppDimens.ScreenPadding, end = AppDimens.ScreenPadding, top = 8.dp, bottom = 8.dp),
-                    cornerRadius = 24.dp,
-                    insideMargin = DpSize(16.dp, 8.dp),
+                        .padding(
+                            start = AppDimens.ScreenPadding,
+                            end = AppDimens.ScreenPadding,
+                            top = AppDimens.FieldGap,
+                            bottom = AppDimens.FieldGap,
+                        ),
+                    colors = glassTextFieldColors().copy(
+                        backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+                    ),
+                    cornerRadius = 26.dp,
+                    insideMargin = DpSize(12.dp, 18.dp),
                     label = stringResource(R.string.ai_prompt),
                     useLabelAsPlaceholder = true,
                     maxLines = 4,
                     leadingIcon = {
-                        GlassIconActionButton(
-                            onClick = { picker.launch(arrayOf("*/*")) },
-                            contentDescription = stringResource(R.string.ai_attach),
-                            size = 36.dp,
-                            enabled = !state.busy && !state.attachmentsLoading && !state.historyLoading,
-                            colors = GlassActionButtonDefaults.tonalColors(),
-                        ) {
-                            Icon(AppSymbols.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Box(Modifier.padding(start = 8.dp, end = 8.dp)) {
+                            GlassIconActionButton(
+                                onClick = { picker.launch(arrayOf("*/*")) },
+                                contentDescription = stringResource(R.string.ai_attach),
+                                size = 44.dp,
+                                enabled = !state.busy && !state.attachmentsLoading && !state.historyLoading,
+                                colors = GlassActionButtonDefaults.tonalColors(),
+                            ) {
+                                Icon(AppSymbols.Add, contentDescription = null, modifier = Modifier.size(22.dp))
+                            }
                         }
                     },
                     trailingIcon = {
-                        if (state.busy) {
-                            GlassIconActionButton(
-                                onClick = viewModel::stop,
-                                contentDescription = stringResource(R.string.ai_stop),
-                                size = 36.dp,
-                                colors = GlassActionButtonDefaults.tonalColors(),
-                            ) {
-                                Icon(AppSymbols.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
-                            }
-                        } else {
-                            val canSend = (input.isNotBlank() || state.attachments.isNotEmpty()) &&
-                                inputSize <= AI_INPUT_LIMIT && !state.historyLoading && !state.attachmentsLoading
-                            GlassIconActionButton(
-                                onClick = {
-                                    if (viewModel.send(input)) {
-                                        followsBottom = true
-                                        messagesListState.requestScrollToItem(0)
-                                    }
-                                },
-                                contentDescription = stringResource(R.string.ai_send),
-                                size = 36.dp,
-                                enabled = canSend,
-                            ) {
-                                Icon(AppSymbols.ArrowUp, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Box(Modifier.padding(start = 8.dp, end = 8.dp)) {
+                            if (state.busy) {
+                                GlassIconActionButton(
+                                    onClick = viewModel::stop,
+                                    contentDescription = stringResource(R.string.ai_stop),
+                                    size = 44.dp,
+                                    colors = GlassActionButtonDefaults.tonalColors(),
+                                ) {
+                                    Icon(AppSymbols.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
+                                }
+                            } else {
+                                val canSend = (input.isNotBlank() || state.attachments.isNotEmpty()) &&
+                                    inputSize <= AI_INPUT_LIMIT && !state.historyLoading && !state.attachmentsLoading
+                                GlassIconActionButton(
+                                    onClick = {
+                                        if (viewModel.send(input)) {
+                                            followsBottom = true
+                                            messagesListState.requestScrollToItem(0)
+                                        }
+                                    },
+                                    contentDescription = stringResource(R.string.ai_send),
+                                    size = 44.dp,
+                                    enabled = canSend,
+                                ) {
+                                    Icon(AppSymbols.ArrowUp, contentDescription = null, modifier = Modifier.size(22.dp))
+                                }
                             }
                         }
                     },
