@@ -108,6 +108,9 @@ class HomeContentTest {
             compose.onNodeWithText(appString(R.string.nav_shell)).assertIsDisplayed()
             compose.onNodeWithText(appString(R.string.home_pair_action)).assertDoesNotExist()
             compose.onNodeWithText(appString(R.string.action_connect)).assertDoesNotExist()
+            // The connected device owns the hero card and is excluded from the history group.
+            assertEquals(1, compose.onAllNodesWithText("Test TV").fetchSemanticsNodes().size)
+            compose.onNodeWithText(appString(R.string.home_recent_devices_title)).assertDoesNotExist()
 
             // Quick actions keep the 2x2 rhythm: two columns, then a second row below.
             val files = compose.onNodeWithText(appString(R.string.action_file_manage)).fetchSemanticsNode().boundsInRoot

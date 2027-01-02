@@ -662,7 +662,7 @@ private fun PathBar(
                 imageVector = AppSymbols.Folder,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = MiuixTheme.colorScheme.primary,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             Text(
                 text = shortPath(path),
@@ -943,11 +943,7 @@ private fun FileRow(
             imageVector = if (entry.isDirectory) AppSymbols.Folder else AppSymbols.File,
             contentDescription = null,
             modifier = Modifier.size(RowIconSize),
-            tint = if (entry.isDirectory) {
-                MiuixTheme.colorScheme.primary
-            } else {
-                MiuixTheme.colorScheme.onSurfaceVariantSummary
-            },
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Column(
             modifier = Modifier.weight(1f),

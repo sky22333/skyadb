@@ -82,7 +82,7 @@
     <string name="home_usb_no_devices">No USB devices detected</string>
     <string name="home_hero_connected">Device connected</string>
     <string name="home_hero_disconnected">No device connected</string>
-    <string name="home_hero_hint">Connect via IP address, USB or discovery</string>
+    <string name="home_connect_need_endpoint">Enter address to connect</string>
     <string name="home_pair_action">Wireless pairing</string>
     <string name="home_discover_action">Discover devices</string>
 
@@ -90,7 +90,6 @@
     <string name="device_details_title">Device details</string>
     <string name="device_refresh_info_desc">Refresh device info</string>
     <string name="device_connect_hint">Tap to view device info</string>
-    <string name="device_disconnected_hint">Connect on the Devices tab to get started</string>
     <string name="section_group_apps">Apps &amp; installs</string>
     <string name="section_group_files_screen">Files &amp; screen</string>
     <string name="section_group_debug">Debug &amp; logs</string>
@@ -872,28 +871,6 @@
     <string name="ai_mcp_empty">No MCP servers configured</string>
 
     <string name="usb_otg_title">USB OTG</string>
-    <string name="home_group_manual">Manual connection</string>
-    <string name="home_group_other">Other connection ways</string>
-    <string name="home_pair_summary">Connect wireless debugging with a pairing code</string>
-    <string name="home_discover_summary">Scan the local network for wireless debugging</string>
+    <string name="home_group_other">Other ways</string>
     <string name="home_group_quick">Quick actions</string>
-    <string name="home_quick_files_summary">Transfer and browse files</string>
-    <string name="home_quick_apps_summary">Install and manage apps</string>
-    <string name="home_quick_screenshot_summary">Capture and save the screen</string>
-    <string name="home_quick_shell_summary">Run commands and view output</string>
-    <string name="device_tile_apps_summary">View and manage device apps</string>
-    <string name="device_tile_local_apps_summary">Manage apps installed on this phone</string>
-    <string name="device_tile_install_summary">Pick an APK and install it</string>
-    <string name="device_tile_download_summary">Download an APK and install it</string>
-    <string name="device_tile_files_summary">Browse and transfer files</string>
-    <string name="device_tile_screenshot_summary">Capture the device screen</string>
-    <string name="device_tile_mirror_summary">Mirror the device screen live</string>
-    <string name="device_tile_remote_summary">Control with a key pad</string>
-    <string name="device_tile_shell_summary">Run commands and view output</string>
-    <string name="device_tile_logs_summary">Watch live system logs</string>
-    <string name="fb_flash_summary">Write an image to a partition</string>
-    <string name="fb_boot_summary">Boot an image without flashing</string>
-    <string name="fb_archive_summary">Browse and export ZIP contents</string>
-    <string name="fb_slot_summary">Inspect and switch the A/B slot</string>
-    <string name="fb_console_summary">Run fastboot commands in Shell</string>
 </resources>

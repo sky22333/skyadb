@@ -130,7 +130,6 @@ internal fun DeviceContent(
     LaunchedEffect(uiState.connectionState) {
         if (uiState.connectionState != ConnectionState.Connected) showInfo = false
     }
-    val infoLabel = stringResource(R.string.section_system_info)
     val rebootLabel = stringResource(R.string.fastboot_reboot_to)
     val connected = uiState.connectionState == ConnectionState.Connected
     val rebootAnchor = rememberGlassPopupAnchor()
@@ -139,6 +138,7 @@ internal fun DeviceContent(
     AppListPage(
         title = stringResource(R.string.device_details_title),
         bottomPadding = bottomPadding,
+        verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
         actions = {
             TopBarAction(
                 icon = AppSymbols.Refresh,
@@ -153,7 +153,6 @@ internal fun DeviceContent(
             DeviceHeroCard(
                 uiState = uiState,
                 connected = connected,
-                infoLabel = infoLabel,
                 rebootLabel = rebootLabel,
                 rebootAnchor = rebootAnchor,
                 onRebootMenuClick = { rebootExpanded = true },
@@ -173,19 +172,16 @@ internal fun DeviceContent(
                         QuickAction(
                             icon = AppSymbols.Install,
                             title = stringResource(R.string.fb_flash),
-                            summary = stringResource(R.string.fb_flash_summary),
                             onClick = { onFastbootAction(FastbootPanel.Flash) },
                         ),
                         QuickAction(
                             icon = AppSymbols.Power,
                             title = stringResource(R.string.fb_boot),
-                            summary = stringResource(R.string.fb_boot_summary),
                             onClick = { onFastbootAction(FastbootPanel.Boot) },
                         ),
                         QuickAction(
                             icon = AppSymbols.Folder,
                             title = stringResource(R.string.fb_archive),
-                            summary = stringResource(R.string.fb_archive_summary),
                             onClick = { onFastbootAction(FastbootPanel.Archive) },
                         ),
                     ),
@@ -198,7 +194,6 @@ internal fun DeviceContent(
                         QuickAction(
                             icon = AppSymbols.GridView,
                             title = stringResource(R.string.fb_slot),
-                            summary = stringResource(R.string.fb_slot_summary),
                             onClick = {
                                 onFastbootAction(FastbootPanel.Slot)
                                 onRefreshClick()
@@ -207,7 +202,6 @@ internal fun DeviceContent(
                         QuickAction(
                             icon = AppIcons.Terminal,
                             title = stringResource(R.string.fastboot_console_title),
-                            summary = stringResource(R.string.fb_console_summary),
                             onClick = onShellClick,
                         ),
                     ),
@@ -221,25 +215,21 @@ internal fun DeviceContent(
                         QuickAction(
                             icon = AppSymbols.GridView,
                             title = stringResource(R.string.action_apps),
-                            summary = stringResource(R.string.device_tile_apps_summary),
                             onClick = onAppsClick,
                         ),
                         QuickAction(
                             icon = AppIcons.DeviceApps,
                             title = stringResource(R.string.nav_local_apps),
-                            summary = stringResource(R.string.device_tile_local_apps_summary),
                             onClick = onLocalAppsClick,
                         ),
                         QuickAction(
                             icon = AppSymbols.Install,
                             title = stringResource(R.string.action_install_apk),
-                            summary = stringResource(R.string.device_tile_install_summary),
                             onClick = onInstallClick,
                         ),
                         QuickAction(
                             icon = AppSymbols.Download,
                             title = stringResource(R.string.action_download_online),
-                            summary = stringResource(R.string.device_tile_download_summary),
                             onClick = onDownloadClick,
                         ),
                     ),
@@ -252,25 +242,21 @@ internal fun DeviceContent(
                         QuickAction(
                             icon = AppSymbols.Folder,
                             title = stringResource(R.string.action_file_manage),
-                            summary = stringResource(R.string.device_tile_files_summary),
                             onClick = onFilesClick,
                         ),
                         QuickAction(
                             icon = AppSymbols.ScreenCapture,
                             title = stringResource(R.string.nav_screenshot),
-                            summary = stringResource(R.string.device_tile_screenshot_summary),
                             onClick = onScreenshotClick,
                         ),
                         QuickAction(
                             icon = AppSymbols.ScreenMirroring,
                             title = stringResource(R.string.action_mirror),
-                            summary = stringResource(R.string.device_tile_mirror_summary),
                             onClick = onMirrorClick,
                         ),
                         QuickAction(
                             icon = AppIcons.Remote,
                             title = stringResource(R.string.action_remote),
-                            summary = stringResource(R.string.device_tile_remote_summary),
                             onClick = onRemoteClick,
                         ),
                     ),
@@ -283,13 +269,11 @@ internal fun DeviceContent(
                         QuickAction(
                             icon = AppIcons.Terminal,
                             title = stringResource(R.string.nav_shell),
-                            summary = stringResource(R.string.device_tile_shell_summary),
                             onClick = onShellClick,
                         ),
                         QuickAction(
                             icon = AppSymbols.Notes,
                             title = stringResource(R.string.action_system_log),
-                            summary = stringResource(R.string.device_tile_logs_summary),
                             onClick = onLogsClick,
                         ),
                     ),
@@ -336,18 +320,12 @@ internal fun DeviceContent(
 private fun DeviceHeroCard(
     uiState: DeviceUiState,
     connected: Boolean,
-    infoLabel: String,
     rebootLabel: String,
     rebootAnchor: GlassPopupAnchor,
     onRebootMenuClick: () -> Unit,
     onOpenInfo: () -> Unit,
     onReboot: (RebootMode) -> Unit,
 ) {
-    val statusTint = if (connected) {
-        MiuixTheme.colorScheme.primary
-    } else {
-        MiuixTheme.colorScheme.onSurfaceVariantSummary
-    }
     AppCard(onClick = if (connected) onOpenInfo else null) {
         Column {
             Row(
@@ -362,8 +340,8 @@ private fun DeviceHeroCard(
                 Icon(
                     imageVector = if (connected) AppSymbols.Device else AppSymbols.Link,
                     contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = statusTint,
+                    modifier = Modifier.size(24.dp),
+                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
                 Column(
                     modifier = Modifier.weight(1f),
@@ -371,18 +349,18 @@ private fun DeviceHeroCard(
                 ) {
                     Text(
                         text = uiState.deviceName,
-                        style = MiuixTheme.textStyles.title3,
+                        style = MiuixTheme.textStyles.headline1,
                         fontWeight = FontWeight.Medium,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = stringResource(
-                            if (connected) R.string.device_connect_hint else R.string.device_disconnected_hint,
-                        ),
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        style = MiuixTheme.textStyles.footnote1,
-                    )
+                    if (connected) {
+                        Text(
+                            text = stringResource(R.string.device_connect_hint),
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            style = MiuixTheme.textStyles.footnote1,
+                        )
+                    }
                 }
                 if (connected) {
                     if (!uiState.rebooting) {

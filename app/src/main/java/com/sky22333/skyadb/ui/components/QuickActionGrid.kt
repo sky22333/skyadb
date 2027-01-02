@@ -23,18 +23,18 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
-/** One entry of a [QuickActionGrid]: a glyph, a short title and a one-line hint. */
+/** One entry of a [QuickActionGrid]: a muted glyph and a short title, nothing else. */
 data class QuickAction(
     val icon: ImageVector,
     val title: String,
-    val summary: String,
     val onClick: () -> Unit,
 )
 
 /**
  * Two-column grid of native Miuix cards used for the home "Quick actions" block and the device
  * detail page. Each tile carries the OS4 sink press feedback (scales down while held) with the
- * clipped ripple on top, and rows keep equal height through [IntrinsicSize.Min].
+ * clipped ripple on top, and rows keep equal height through [IntrinsicSize.Min]. Tile icons stay
+ * neutral so the tiles read as a quiet palette of entry points rather than a wall of accent.
  */
 @Composable
 fun QuickActionGrid(
@@ -60,7 +60,7 @@ fun QuickActionGrid(
 private fun QuickActionTile(action: QuickAction, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         onClick = action.onClick,
         showIndication = true,
         pressFeedbackType = PressFeedbackType.Sink,
@@ -69,22 +69,15 @@ private fun QuickActionTile(action: QuickAction, modifier: Modifier = Modifier) 
             imageVector = action.icon,
             contentDescription = null,
             modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = action.title,
-            style = MiuixTheme.textStyles.headline2,
+            modifier = Modifier.padding(top = 2.dp),
+            style = MiuixTheme.textStyles.headline1,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = action.summary,
-            modifier = Modifier.padding(top = 2.dp),
-            style = MiuixTheme.textStyles.footnote1,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

@@ -302,7 +302,7 @@ private fun PreferenceIcon(icon: ImageVector) {
         imageVector = icon,
         contentDescription = null,
         modifier = Modifier.size(24.dp),
-        tint = MiuixTheme.colorScheme.primary,
+        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
     )
 }
 

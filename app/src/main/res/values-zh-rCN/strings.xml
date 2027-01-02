@@ -84,7 +84,6 @@
     <string name="device_details_title">设备详情</string>
     <string name="device_refresh_info_desc">刷新设备信息</string>
     <string name="device_connect_hint">点击查看设备信息</string>
-    <string name="device_disconnected_hint">请先在「设备连接」页连接设备，再管理应用、文件与屏幕</string>
     <string name="section_group_apps">应用与安装</string>
     <string name="section_group_files_screen">文件与屏幕</string>
     <string name="section_group_debug">调试与日志</string>
@@ -861,7 +860,7 @@
     <string name="home_usb_no_devices">未检测到 USB 设备</string>
     <string name="home_hero_connected">已连接设备</string>
     <string name="home_hero_disconnected">未连接设备</string>
-    <string name="home_hero_hint">通过 IP 地址、USB 或局域网发现连接</string>
+    <string name="home_connect_need_endpoint">输入地址后连接</string>
     <string name="home_pair_action">无线配对</string>
     <string name="home_discover_action">发现设备</string>
     <string name="settings_group_connection">连接</string>
@@ -872,28 +871,6 @@
     <string name="ai_mcp_empty">未配置 MCP 服务</string>
 
     <string name="usb_otg_title">USB OTG</string>
-    <string name="home_group_manual">手动连接</string>
-    <string name="home_group_other">其他连接方式</string>
-    <string name="home_pair_summary">使用配对码连接无线调试</string>
-    <string name="home_discover_summary">扫描局域网内开启无线调试的设备</string>
+    <string name="home_group_other">其他方式</string>
     <string name="home_group_quick">快捷操作</string>
-    <string name="home_quick_files_summary">传输与浏览文件</string>
-    <string name="home_quick_apps_summary">安装与卸载应用</string>
-    <string name="home_quick_screenshot_summary">截取并保存画面</string>
-    <string name="home_quick_shell_summary">命令与终端输出</string>
-    <string name="device_tile_apps_summary">查看并管理设备应用</string>
-    <string name="device_tile_local_apps_summary">管理本机已安装的应用</string>
-    <string name="device_tile_install_summary">选择 APK 安装到设备</string>
-    <string name="device_tile_download_summary">下载 APK 并安装到设备</string>
-    <string name="device_tile_files_summary">浏览与传输设备文件</string>
-    <string name="device_tile_screenshot_summary">截取设备画面并保存</string>
-    <string name="device_tile_mirror_summary">实时镜像设备屏幕</string>
-    <string name="device_tile_remote_summary">用按键面板控制设备</string>
-    <string name="device_tile_shell_summary">执行命令并查看输出</string>
-    <string name="device_tile_logs_summary">查看实时系统日志</string>
-    <string name="fb_flash_summary">选择镜像并写入分区</string>
-    <string name="fb_boot_summary">不写入存储直接启动镜像</string>
-    <string name="fb_archive_summary">浏览固件包并导出文件</string>
-    <string name="fb_slot_summary">查看并切换 A/B 槽位</string>
-    <string name="fb_console_summary">在 Shell 中执行 fastboot 命令</string>
 </resources>

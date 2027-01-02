@@ -84,7 +84,6 @@
     <string name="device_details_title">裝置詳細資料</string>
     <string name="device_refresh_info_desc">重新整理裝置資訊</string>
     <string name="device_connect_hint">點選查看裝置資訊</string>
-    <string name="device_disconnected_hint">請先在「裝置連線」頁連線裝置，再管理應用程式、檔案與螢幕</string>
     <string name="section_group_apps">應用程式與安裝</string>
     <string name="section_group_files_screen">檔案與螢幕</string>
     <string name="section_group_debug">偵錯與記錄</string>
@@ -861,7 +860,7 @@
     <string name="home_usb_no_devices">未偵測到 USB 裝置</string>
     <string name="home_hero_connected">已連線裝置</string>
     <string name="home_hero_disconnected">未連線裝置</string>
-    <string name="home_hero_hint">透過 IP 位址、USB 或區域網路探索連線</string>
+    <string name="home_connect_need_endpoint">輸入位址後連線</string>
     <string name="home_pair_action">無線配對</string>
     <string name="home_discover_action">探索裝置</string>
     <string name="settings_group_connection">連線</string>
@@ -872,28 +871,6 @@
     <string name="ai_mcp_empty">未設定 MCP 服務</string>
 
     <string name="usb_otg_title">USB OTG</string>
-    <string name="home_group_manual">手動連線</string>
-    <string name="home_group_other">其他連線方式</string>
-    <string name="home_pair_summary">使用配對碼連線無線偵錯</string>
-    <string name="home_discover_summary">掃描區域網路內開啟無線偵錯的裝置</string>
+    <string name="home_group_other">其他方式</string>
     <string name="home_group_quick">快速操作</string>
-    <string name="home_quick_files_summary">傳輸與瀏覽檔案</string>
-    <string name="home_quick_apps_summary">安裝與管理應用程式</string>
-    <string name="home_quick_screenshot_summary">擷取並儲存畫面</string>
-    <string name="home_quick_shell_summary">執行指令與檢視輸出</string>
-    <string name="device_tile_apps_summary">檢視並管理裝置應用程式</string>
-    <string name="device_tile_local_apps_summary">管理本機已安裝的應用程式</string>
-    <string name="device_tile_install_summary">選擇 APK 並安裝到裝置</string>
-    <string name="device_tile_download_summary">下載 APK 並安裝到裝置</string>
-    <string name="device_tile_files_summary">瀏覽與傳輸裝置檔案</string>
-    <string name="device_tile_screenshot_summary">擷取裝置畫面並儲存</string>
-    <string name="device_tile_mirror_summary">即時鏡射裝置螢幕</string>
-    <string name="device_tile_remote_summary">使用按鍵面板控制裝置</string>
-    <string name="device_tile_shell_summary">執行指令並檢視輸出</string>
-    <string name="device_tile_logs_summary">檢視即時系統記錄</string>
-    <string name="fb_flash_summary">選擇映像檔並寫入分割區</string>
-    <string name="fb_boot_summary">不寫入儲存空間直接啟動映像檔</string>
-    <string name="fb_archive_summary">瀏覽韌體包並匯出檔案</string>
-    <string name="fb_slot_summary">檢視並切換 A/B 插槽</string>
-    <string name="fb_console_summary">在 Shell 中執行 fastboot 指令</string>
 </resources>

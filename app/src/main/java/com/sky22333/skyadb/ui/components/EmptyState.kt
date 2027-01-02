@@ -17,7 +17,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * Shared empty state matching the Miuix reference pages: a bare primary glyph, a medium subtitle
+ * Shared empty state matching the Miuix reference pages: a bare muted glyph, a medium subtitle
  * and a muted hint. The glyph sits directly on its parent surface instead of a tinted tile,
  * matching the bare icons used by preference rows. Rendered on the page background or inside a
  * card.
@@ -40,7 +40,7 @@ fun EmptyState(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(40.dp),
-            tint = MiuixTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Text(
             text = title,

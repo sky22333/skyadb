@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -191,9 +192,19 @@ internal fun HomeContent(
     val connectedDevice = remember(uiState.recentDevices, connected) {
         if (connected) uiState.recentDevices.firstOrNull { it.connectionState == ConnectionState.Connected } else null
     }
+    // The connected session already owns the hero card; keep history rows for the other saved
+    // devices so the same device is not listed twice with two identical badges.
+    val recentDevices = remember(uiState.recentDevices, connected) {
+        if (connected) {
+            uiState.recentDevices.filterNot { it.connectionState == ConnectionState.Connected }
+        } else {
+            uiState.recentDevices
+        }
+    }
     AppListPage(
         title = stringResource(R.string.home_title),
         bottomPadding = bottomPadding,
+        verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
         actions = {
             TopBarAction(
                 icon = AppSymbols.Refresh,
@@ -221,25 +232,21 @@ internal fun HomeContent(
                         QuickAction(
                             icon = AppSymbols.Folder,
                             title = stringResource(R.string.action_file_manage),
-                            summary = stringResource(R.string.home_quick_files_summary),
                             onClick = onFilesClick,
                         ),
                         QuickAction(
                             icon = AppSymbols.GridView,
                             title = stringResource(R.string.action_apps),
-                            summary = stringResource(R.string.home_quick_apps_summary),
                             onClick = onAppsClick,
                         ),
                         QuickAction(
                             icon = AppSymbols.ScreenCapture,
                             title = stringResource(R.string.nav_screenshot),
-                            summary = stringResource(R.string.home_quick_screenshot_summary),
                             onClick = onScreenshotClick,
                         ),
                         QuickAction(
                             icon = AppIcons.Terminal,
                             title = stringResource(R.string.nav_shell),
-                            summary = stringResource(R.string.home_quick_shell_summary),
                             onClick = onShellClick,
                         ),
                     ),
@@ -247,7 +254,7 @@ internal fun HomeContent(
             }
         } else {
             item(key = "manual") {
-                ManualConnectSection(
+                ManualConnectCard(
                     endpoint = uiState.endpoint,
                     endpointError = uiState.endpointError,
                     connectEnabled = uiState.connectEnabled,
@@ -257,22 +264,18 @@ internal fun HomeContent(
             }
             item(key = "other") {
                 OtherConnectSection(
-                    onPairingClick = onPairingClick,
-                    onDiscoveryClick = onDiscoveryClick,
-                )
-            }
-            item(key = "usb") {
-                UsbOtgConnectSection(
                     attachments = uiState.usbAttachments,
                     connectingDeviceName = uiState.connectingUsbDeviceName,
+                    onPairingClick = onPairingClick,
+                    onDiscoveryClick = onDiscoveryClick,
                     onConnectClick = onUsbConnectClick,
                 )
             }
         }
-        if (uiState.recentDevices.isNotEmpty()) {
+        if (recentDevices.isNotEmpty()) {
             item(key = "recent") {
                 RecentDevicesSection(
-                    devices = uiState.recentDevices,
+                    devices = recentDevices,
                     onDeviceClick = onRecentDeviceSelected,
                 )
             }
@@ -282,7 +285,8 @@ internal fun HomeContent(
 
 /**
  * Status hero plus the one primary action of the screen: a glass capsule that sits right below
- * the card and switches between connect, connecting and disconnect with the session state.
+ * the card and switches between connect, connecting and disconnect with the session state. The
+ * card only carries the device name; connection state is shown once by the trailing badge.
  */
 @Composable
 private fun ConnectSection(
@@ -303,47 +307,22 @@ private fun ConnectSection(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val iconTint = if (connected) {
-                    MiuixTheme.colorScheme.primary
-                } else {
-                    MiuixTheme.colorScheme.onSurfaceVariantSummary
-                }
                 // The status glyph sits directly in the card row, matching the quick-action
                 // tiles and the device detail hero: no tinted tile behind the icon.
-                Icon(
-                    imageVector = if (connected) AppSymbols.Device else AppSymbols.Link,
-                    contentDescription = null,
-                    modifier = Modifier.size(28.dp),
-                    tint = iconTint,
-                )
-                Column(
+                HomeRowIcon(icon = if (connected) AppSymbols.Device else AppSymbols.Link)
+                Text(
+                    text = if (connected) {
+                        connectedDevice?.name?.takeIf { it.isNotBlank() }
+                            ?: stringResource(R.string.home_hero_connected)
+                    } else {
+                        stringResource(R.string.home_hero_disconnected)
+                    },
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = if (connected) {
-                            connectedDevice?.name?.takeIf { it.isNotBlank() }
-                                ?: stringResource(R.string.home_hero_connected)
-                        } else {
-                            stringResource(R.string.home_hero_disconnected)
-                        },
-                        style = MiuixTheme.textStyles.title3,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = when {
-                            connected && connectedDevice != null -> deviceSummary(connectedDevice)
-                            connected -> stringResource(R.string.connection_state_connected)
-                            else -> stringResource(R.string.home_hero_hint)
-                        },
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        style = MiuixTheme.textStyles.footnote1,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 if (connected) AppStatusBadge(state = ConnectionState.Connected)
             }
         }
@@ -353,12 +332,6 @@ private fun ConnectSection(
                 modifier = Modifier.fillMaxWidth(),
                 colors = GlassActionButtonDefaults.tonalColors(),
             ) {
-                Icon(
-                    imageVector = AppSymbols.Disconnect,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.action_disconnect),
                     style = MiuixTheme.textStyles.button,
@@ -382,28 +355,25 @@ private fun ConnectSection(
                 enabled = connectEnabled,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(
-                    imageVector = AppSymbols.Link,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.action_connect),
+                    text = stringResource(
+                        if (connectEnabled) R.string.action_connect else R.string.home_connect_need_endpoint,
+                    ),
                     style = MiuixTheme.textStyles.button,
                 )
             }
         }
         if (operationStatus != OperationStatus.Idle) {
-            AppCard(insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-                OperationStatusView(status = operationStatus)
-            }
+            OperationStatusView(
+                status = operationStatus,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
         }
     }
 }
 
 @Composable
-private fun ManualConnectSection(
+private fun ManualConnectCard(
     endpoint: String,
     endpointError: String?,
     connectEnabled: Boolean,
@@ -413,44 +383,49 @@ private fun ManualConnectSection(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val endpointState = rememberSyncedTextFieldState(endpoint, onEndpointChanged)
-    Column {
-        SectionHeader(title = stringResource(R.string.home_group_manual))
-        AppCard {
-            Column {
-                TextFieldPreference(
-                    state = endpointState,
-                    title = stringResource(R.string.home_endpoint_title),
-                    placeholder = stringResource(R.string.home_endpoint_label),
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                    onKeyboardAction = KeyboardActionHandler { performDefaultAction ->
-                        if (connectEnabled) {
-                            keyboard?.hide()
-                            focusManager.clearFocus()
-                            onConnectClick()
-                        } else {
-                            performDefaultAction()
-                        }
-                    },
+    AppCard {
+        Column {
+            TextFieldPreference(
+                state = endpointState,
+                title = stringResource(R.string.home_endpoint_title),
+                placeholder = stringResource(R.string.home_endpoint_label),
+                insideMargin = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                onKeyboardAction = KeyboardActionHandler { performDefaultAction ->
+                    if (connectEnabled) {
+                        keyboard?.hide()
+                        focusManager.clearFocus()
+                        onConnectClick()
+                    } else {
+                        performDefaultAction()
+                    }
+                },
+            )
+            if (endpointError != null) {
+                Text(
+                    text = endpointError,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                    color = MiuixTheme.colorScheme.error,
+                    style = MiuixTheme.textStyles.footnote1,
                 )
-                if (endpointError != null) {
-                    Text(
-                        text = endpointError,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                        color = MiuixTheme.colorScheme.error,
-                        style = MiuixTheme.textStyles.footnote1,
-                    )
-                }
             }
         }
     }
 }
 
+/**
+ * All secondary pairing entry points in one card: wireless pairing, LAN discovery and USB OTG
+ * devices. Grouping them keeps the disconnected home to one primary action, one address field
+ * and one secondary card.
+ */
 @Composable
 private fun OtherConnectSection(
+    attachments: List<UsbOtgAttachment>,
+    connectingDeviceName: String?,
     onPairingClick: () -> Unit,
     onDiscoveryClick: () -> Unit,
+    onConnectClick: (String) -> Unit,
 ) {
     Column {
         SectionHeader(title = stringResource(R.string.home_group_other))
@@ -458,57 +433,21 @@ private fun OtherConnectSection(
             Column {
                 ArrowPreference(
                     title = stringResource(R.string.home_pair_action),
-                    summary = stringResource(R.string.home_pair_summary),
-                    startAction = {
-                        Icon(
-                            imageVector = AppSymbols.QrCode,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                            tint = MiuixTheme.colorScheme.primary,
-                        )
-                    },
+                    startAction = { HomeRowIcon(AppSymbols.QrCode) },
                     onClick = onPairingClick,
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 ArrowPreference(
                     title = stringResource(R.string.home_discover_action),
-                    summary = stringResource(R.string.home_discover_summary),
-                    startAction = {
-                        Icon(
-                            imageVector = AppSymbols.Scan,
-                            contentDescription = null,
-                            modifier = Modifier.size(24.dp),
-                            tint = MiuixTheme.colorScheme.primary,
-                        )
-                    },
+                    startAction = { HomeRowIcon(AppSymbols.Scan) },
                     onClick = onDiscoveryClick,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun UsbOtgConnectSection(
-    attachments: List<UsbOtgAttachment>,
-    connectingDeviceName: String?,
-    onConnectClick: (String) -> Unit,
-) {
-    Column {
-        SectionHeader(title = stringResource(R.string.usb_otg_title))
-        AppCard {
-            Column {
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                 if (attachments.isEmpty()) {
                     BasicComponent(
+                        title = stringResource(R.string.usb_otg_title),
                         summary = stringResource(R.string.home_usb_no_devices),
-                        startAction = {
-                            Icon(
-                                imageVector = AppSymbols.Usb,
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            )
-                        },
+                        startAction = { HomeRowIcon(AppSymbols.Usb) },
                     )
                 } else {
                     attachments.forEachIndexed { index, attachment ->
@@ -522,14 +461,7 @@ private fun UsbOtgConnectSection(
                             summary = stringResource(
                                 if (attachment.hasPermission) R.string.device_authorized else R.string.device_unauthorized,
                             ),
-                            startAction = {
-                                Icon(
-                                    imageVector = AppSymbols.Usb,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                    tint = MiuixTheme.colorScheme.primary,
-                                )
-                            },
+                            startAction = { HomeRowIcon(AppSymbols.Usb) },
                             endActions = {
                                 if (connecting) {
                                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -562,11 +494,8 @@ private fun RecentDevicesSection(
                         title = device.name,
                         summary = deviceSummary(device),
                         startAction = {
-                            Icon(
-                                imageVector = if (device.linkKind == AdbLinkKind.Wifi) AppIcons.Wifi else AppSymbols.Usb,
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                tint = MiuixTheme.colorScheme.primary,
+                            HomeRowIcon(
+                                if (device.linkKind == AdbLinkKind.Wifi) AppIcons.Wifi else AppSymbols.Usb,
                             )
                         },
                         endActions = { AppStatusBadge(state = device.connectionState) },
@@ -581,6 +510,16 @@ private fun RecentDevicesSection(
     }
 }
 
+@Composable
+private fun HomeRowIcon(icon: ImageVector) {
+    Icon(
+        imageVector = icon,
+        contentDescription = null,
+        modifier = Modifier.size(24.dp),
+        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+    )
+}
+
 private fun deviceSummary(device: AdbDevice): String = when (device.linkKind) {
     AdbLinkKind.Wifi -> "${device.host}:${device.port}"
     AdbLinkKind.UsbOtg -> device.linkKind.label
@@ -590,7 +529,10 @@ private fun deviceSummary(device: AdbDevice): String = when (device.linkKind) {
 @Composable
 private fun HomeScreenPreview() {
     AdbManagerTheme {
-        Column {
+        Column(
+            modifier = Modifier.padding(AppDimens.ScreenPadding),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.SectionGap),
+        ) {
             ConnectSection(
                 connected = false,
                 connecting = false,
@@ -600,11 +542,18 @@ private fun HomeScreenPreview() {
                 onConnectClick = {},
                 onDisconnectClick = {},
             )
-            ManualConnectSection(
+            ManualConnectCard(
                 endpoint = "",
                 endpointError = null,
                 connectEnabled = false,
                 onEndpointChanged = {},
+                onConnectClick = {},
+            )
+            OtherConnectSection(
+                attachments = emptyList(),
+                connectingDeviceName = null,
+                onPairingClick = {},
+                onDiscoveryClick = {},
                 onConnectClick = {},
             )
             RecentDevicesSection(

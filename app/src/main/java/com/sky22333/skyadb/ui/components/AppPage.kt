@@ -350,8 +350,10 @@ fun AppCard(
 }
 
 /**
- * Section heading matching Miuix's inset group title: 16dp inset inside the 12dp page margin so
- * the text starts at 28dp from the screen edge and aligns with card row text.
+ * Section heading matching Miuix's inset group title: a quiet 13sp neutral label with a 16dp
+ * inset inside the 12dp page margin so it starts at 28dp from the screen edge and aligns with
+ * card row text. Group titles stay muted so row titles and the single primary action carry the
+ * hierarchy instead of color.
  */
 @Composable
 fun SectionHeader(
@@ -369,8 +371,9 @@ fun SectionHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MiuixTheme.textStyles.subtitle,
-                color = MiuixTheme.colorScheme.onBackgroundVariant,
+                style = MiuixTheme.textStyles.footnote1,
+                fontWeight = FontWeight.Medium,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             if (description != null) {
                 Text(

@@ -247,7 +247,7 @@ internal fun MdnsEndpointRow(
             imageVector = endpoint.type.icon(),
             contentDescription = null,
             modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -365,7 +365,7 @@ internal fun ScanResultRow(
             imageVector = AppSymbols.Link,
             contentDescription = null,
             modifier = Modifier.size(24.dp),
-            tint = MiuixTheme.colorScheme.primary,
+            tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(

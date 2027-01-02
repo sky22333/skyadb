@@ -1459,7 +1459,7 @@ private fun AiWelcome(
                 imageVector = AppSymbols.Ai,
                 contentDescription = null,
                 modifier = Modifier.size(if (compact) 28.dp else 44.dp),
-                tint = MiuixTheme.colorScheme.primary,
+                tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             )
             Spacer(modifier = Modifier.height(if (compact) 4.dp else 12.dp))
             Text(
@@ -1502,7 +1502,7 @@ private fun AiWelcome(
                                     imageVector = suggestion.icon,
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
-                                    tint = MiuixTheme.colorScheme.primary,
+                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 )
                                 Text(
                                     text = label,

@@ -169,7 +169,7 @@ private fun GuideStep(index: String, text: String) {
     ) {
         Text(
             text = index,
-            color = MiuixTheme.colorScheme.primary,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             style = MiuixTheme.textStyles.body2,
         )
         Text(
