@@ -29,7 +29,6 @@ import top.yukonga.miuix.kmp.glass.GlassFloatingActionButtonDefaults
 import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.glass.glassPress
 import top.yukonga.miuix.kmp.material.GlassShape
-import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -42,12 +41,14 @@ object GlassActionButtonDefaults {
     /**
      * Accent capsule for the page's main action. The disabled state is a quiet neutral glass
      * tint with muted ink, keeping the shape without the pale accent slab of legacy buttons.
+     * The light neutral opacity matches the official OS4 tonal action tint so the capsule stays
+     * readable on white cards without relying on a drop shadow.
      */
     @Composable
     fun primaryColors(): ButtonColors {
         val scheme = MiuixTheme.colorScheme
         val dark = scheme.background.luminance() < 0.5f
-        val neutral = scheme.onBackground.copy(alpha = if (dark) 10f / 255f else 7f / 255f)
+        val neutral = scheme.onBackground.copy(alpha = if (dark) 10f / 255f else 15f / 255f)
         return ButtonColors(
             color = scheme.primary,
             disabledColor = neutral,
@@ -69,12 +70,16 @@ object GlassActionButtonDefaults {
         )
     }
 
-    /** Neutral tonal capsule for secondary actions such as disconnecting. */
+    /**
+     * Neutral tonal capsule for secondary actions such as disconnecting. Light mode uses the
+     * official [top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults] tint (15/255); dark mode
+     * keeps the lower white tint that lets the bloom rim define the capsule.
+     */
     @Composable
     fun tonalColors(): ButtonColors {
         val scheme = MiuixTheme.colorScheme
         val dark = scheme.background.luminance() < 0.5f
-        val neutral = scheme.onBackground.copy(alpha = if (dark) 12f / 255f else 8f / 255f)
+        val neutral = scheme.onBackground.copy(alpha = if (dark) 12f / 255f else 15f / 255f)
         return ButtonColors(
             color = neutral,
             disabledColor = neutral.copy(alpha = neutral.alpha * 0.6f),
@@ -85,11 +90,17 @@ object GlassActionButtonDefaults {
 }
 
 /**
- * OS4 glass capsule action. It reuses the primary-tinted thin glass material language of
- * [top.yukonga.miuix.kmp.glass.GlassFloatingActionButton]: a capsule silhouette, bloom edge
- * stroke, soft shadow and the shared [glassPress] scale while pressed, extended to a labelled
- * full-width action. The capsule sits in normal page content, so it paints its own color fill
- * through the official [glassPanel] fallback instead of sampling a backdrop it would overlap.
+ * OS4 flat glass capsule action for in-flow page content.
+ *
+ * OS4 reserves glass shadows for floating layers (top bar, navigation bars/rail, FAB, toolbars,
+ * dialogs and popups) that sit above a recorded backdrop. Buttons inside normal page content are
+ * flat tonal capsules: official `GlassDialogButton` paints a translucent tint with no shadow or
+ * blur. Applying a glass shadow here only drew a grey halo on light backgrounds, because the
+ * 5% black shadow is invisible on dark pages but obvious around white/tonal capsules.
+ *
+ * This keeps the capsule silhouette, official bloom rim, shared [glassPress] scale and the
+ * official [glassPanel] fallback fill (no backdrop is sampled), and explicitly disables the
+ * shadow in both themes.
  */
 @Composable
 fun GlassActionButton(
@@ -113,7 +124,7 @@ fun GlassActionButton(
                     backdrop = null,
                     shape = shape,
                     stroke = if (enabled) GlassFloatingActionButtonDefaults.stroke() else null,
-                    shadow = if (enabled) GlassShadows.Regular else null,
+                    shadow = null,
                     shading = false,
                     fallback = Modifier.background(containerColor),
                 )
@@ -159,7 +170,7 @@ fun GlassIconActionButton(
                 backdrop = null,
                 shape = shape,
                 stroke = if (enabled) GlassFloatingActionButtonDefaults.stroke() else null,
-                shadow = if (enabled) GlassShadows.Regular else null,
+                shadow = null,
                 shading = false,
                 fallback = Modifier.background(containerColor),
             )

@@ -386,11 +386,12 @@ private fun DeviceHeroCard(
                 }
                 if (connected) {
                     if (!uiState.rebooting) {
-                        // Content button inside the page recording: use the opaque fallback fill
-                        // rather than sampling the layer it is drawn into.
+                        // In-flow content button: no backdrop sampling and no floating shadow,
+                        // only the official opaque fallback fill and bloom rim.
                         GlassIconButton(
                             onClick = onRebootMenuClick,
                             size = 40.dp,
+                            shadow = null,
                             modifier = Modifier
                                 .glassPopupAnchor(rebootAnchor, cornerRadius = 20.dp)
                                 .semantics { contentDescription = rebootLabel },

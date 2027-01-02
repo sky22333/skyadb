@@ -378,11 +378,12 @@ internal fun AppActionMenu(
     onMenuClick: (GlassPopupAnchor) -> Unit,
 ) {
     val anchor = rememberGlassPopupAnchor()
-    // Content buttons sit inside the page recording, so they use the opaque glass-button
-    // fallback instead of sampling the layer they are drawn into.
+    // In-flow content button: no backdrop sampling and no floating shadow, only the official
+    // opaque fallback fill and bloom rim (the shadow reads as a grey halo on light cards).
     GlassIconButton(
         onClick = { onMenuClick(anchor) },
         size = 40.dp,
+        shadow = null,
         modifier = Modifier.glassPopupAnchor(anchor, cornerRadius = 20.dp),
     ) {
         Icon(
