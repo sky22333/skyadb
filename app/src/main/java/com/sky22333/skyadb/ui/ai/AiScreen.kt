@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,9 +28,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -58,6 +64,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -98,6 +105,7 @@ import com.sky22333.skyadb.ui.components.AppListPage
 import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.GlassOverlayDialog
 import com.sky22333.skyadb.ui.components.GlassInputField
+import com.sky22333.skyadb.ui.components.LocalPageStartPadding
 import com.sky22333.skyadb.ui.components.SectionHeader
 import com.sky22333.skyadb.ui.components.TextField
 import com.sky22333.skyadb.ui.components.glassTextFieldColors
@@ -108,6 +116,8 @@ import com.sky22333.skyadb.ui.theme.LocalPageBackdrop
 import com.sky22333.skyadb.ui.theme.AppDimens
 import com.sky22333.skyadb.ui.theme.isDarkColorScheme
 import com.swmansion.enriched.markdown.compose.EnrichedMarkdownText
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -134,9 +144,11 @@ fun AiScreen(
     onSettingsClick: () -> Unit = {},
     listState: LazyListState? = null,
     followState: MutableState<Boolean>? = null,
-    visible: Boolean = true,
 ) {
-    val state by if (visible) viewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(viewModel.uiState.value) }
+    // Draft edits update AiState on every keystroke; the screen-level flow omits that field so
+    // typing never recomposes the timeline, top bar or dialogs. The composer subscribes to the
+    // draft directly and is the only subtree that re-renders while typing.
+    val state by viewModel.screenState.collectAsStateWithLifecycle()
     val messagesListState = listState ?: rememberLazyListState()
     var showHistory by remember { mutableStateOf(false) }
     var showDownloads by remember { mutableStateOf(false) }
@@ -145,11 +157,11 @@ fun AiScreen(
     var pendingDeletion by remember { mutableStateOf<AiConversationSummary?>(null) }
     var composerHeight by remember { mutableIntStateOf(0) }
     val composerPadding = with(LocalDensity.current) { composerHeight.toDp() }
-    val input = state.draft
-    val inputSize = remember(input) { inputLength(input) }
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> viewModel.addAttachments(uris) }
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val dialogListMaxHeight = (screenHeightDp * 0.5f).coerceIn(140f, 400f).dp
+    val approvalDetailMaxHeight = (screenHeightDp * 0.35f).coerceIn(100f, 240f).dp
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val download = downloadToExport
         downloadToExport = null
@@ -220,11 +232,25 @@ fun AiScreen(
             }
         },
     ) { inner ->
+        val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        val startPadding = LocalPageStartPadding.current
         Box(
             Modifier
                 .fillMaxSize()
                 .then(if (bodyBackdrop != null) Modifier.layerBackdrop(bodyBackdrop) else Modifier.background(surface)),
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+                    .padding(start = startPadding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = AppDimens.MaxContentWidth)
+                        .fillMaxSize(),
+                ) {
             if (state.historyLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             } else if (state.messages.isEmpty()) {
@@ -265,10 +291,16 @@ fun AiScreen(
                                         AssistantAnswer(
                                             messageId = message.id,
                                             text = message.text,
-                                            streaming = visible && state.phase == AiRunPhase.Answering && message.id == lastMessageId,
+                                            streaming = state.phase == AiRunPhase.Answering && message.id == lastMessageId,
                                             streamingFlow = viewModel.streaming,
                                             markdownStyle = markdownStyle,
-                                            onLinkClick = { link -> runCatching { uriHandler.openUri(link) } },
+                                            onLinkClick = { link ->
+                                                try {
+                                                    uriHandler.openUri(link)
+                                                } catch (_: RuntimeException) {
+                                                    // No activity can handle the link.
+                                                }
+                                            },
                                         )
                                     }
                                     "user" -> {
@@ -347,161 +379,23 @@ fun AiScreen(
                     )
                 }
             }
-            Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .onSizeChanged { composerHeight = it.height }
-                    .animateContentSize(),
-            ) {
-                if (state.busy) {
-                    Row(
-                        Modifier.padding(horizontal = AppDimens.ScreenPadding, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        CircularProgressIndicator(size = 14.dp, strokeWidth = 2.dp)
-                        Text(
-                            state.downloadProgress ?: stringResource(
-                                when {
-                                    state.approval != null -> R.string.ai_waiting_approval
-                                    state.phase == AiRunPhase.Preparing -> R.string.ai_preparing
-                                    state.phase == AiRunPhase.Waiting -> R.string.ai_waiting_response
-                                    state.phase == AiRunPhase.Answering -> R.string.ai_answering
-                                    else -> R.string.ai_running
-                                },
-                            ),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.footnote1,
-                        )
-                    }
-                }
-                if (state.attachmentsLoading) {
-                    Row(
-                        Modifier.padding(horizontal = AppDimens.ScreenPadding, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        CircularProgressIndicator(size = 14.dp, strokeWidth = 2.dp)
-                        Text(
-                            stringResource(R.string.ai_attachments_loading),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.footnote1,
-                        )
-                    }
-                }
-                if (state.attachments.isNotEmpty()) {
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = AppDimens.ScreenPadding),
-                        horizontalArrangement = Arrangement.spacedBy(AppDimens.CompactGap),
-                    ) {
-                        items(state.attachments, key = { it.id }) { attachment ->
-                            Row(
-                                modifier = Modifier
-                                    .animateItem()
-                                    .widthIn(max = 220.dp)
-                                    .squircleSurface(color = MiuixTheme.colorScheme.surfaceContainerHigh, cornerRadius = 14.dp)
-                                    .padding(start = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                AttachmentThumbnail(attachment.uri, attachment.name)
-                                Text(
-                                    attachment.name,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    style = MiuixTheme.textStyles.footnote1,
-                                )
-                                IconButton(
-                                    onClick = { viewModel.removeAttachment(attachment.id) },
-                                    enabled = !state.busy && !state.attachmentsLoading,
-                                ) {
-                                    Icon(
-                                        AppSymbols.Close,
-                                        stringResource(R.string.ai_remove_attachment_named, attachment.name),
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (inputSize >= AI_INPUT_LIMIT - 2000) {
-                    Text(
-                        text = stringResource(if (inputSize > AI_INPUT_LIMIT) R.string.ai_input_over_limit else R.string.ai_input_count, inputSize, AI_INPUT_LIMIT),
-                        modifier = Modifier.align(Alignment.End).padding(horizontal = 20.dp),
-                        style = MiuixTheme.textStyles.footnote1,
-                        color = if (inputSize > AI_INPUT_LIMIT) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    AiComposer(
+                        viewModel = viewModel,
+                        busy = state.busy,
+                        phase = state.phase,
+                        hasApproval = state.approval != null,
+                        downloadProgress = state.downloadProgress,
+                        attachments = state.attachments,
+                        attachmentsLoading = state.attachmentsLoading,
+                        historyLoading = state.historyLoading,
+                        onHeightChanged = { composerHeight = it },
+                        onSent = {
+                            followsBottom = true
+                            messagesListState.requestScrollToItem(0)
+                        },
+                        modifier = Modifier.align(Alignment.BottomCenter),
                     )
                 }
-                // OS4 glass composer: a solid surfaceContainer capsule (the same white/dark tone
-                // as cards) with 44dp glass actions. The 18dp vertical inside margin lifts the
-                // single-line bar to ~60dp, matching the old composer height, and the icon slots
-                // carry symmetric 8dp insets so controls never touch the capsule edge.
-                TextField(
-                    value = input,
-                    onValueChange = viewModel::updateDraft,
-                    enabled = !state.historyLoading,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            start = AppDimens.ScreenPadding,
-                            end = AppDimens.ScreenPadding,
-                            top = AppDimens.FieldGap,
-                            bottom = AppDimens.FieldGap,
-                        ),
-                    colors = glassTextFieldColors().copy(
-                        backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
-                    ),
-                    cornerRadius = 26.dp,
-                    insideMargin = DpSize(12.dp, 18.dp),
-                    label = stringResource(R.string.ai_prompt),
-                    useLabelAsPlaceholder = true,
-                    maxLines = 4,
-                    leadingIcon = {
-                        Box(Modifier.padding(start = 8.dp, end = 8.dp)) {
-                            GlassIconActionButton(
-                                onClick = { picker.launch(arrayOf("*/*")) },
-                                contentDescription = stringResource(R.string.ai_attach),
-                                size = 44.dp,
-                                enabled = !state.busy && !state.attachmentsLoading && !state.historyLoading,
-                                colors = GlassActionButtonDefaults.tonalColors(),
-                            ) {
-                                Icon(AppSymbols.Add, contentDescription = null, modifier = Modifier.size(22.dp))
-                            }
-                        }
-                    },
-                    trailingIcon = {
-                        Box(Modifier.padding(start = 8.dp, end = 8.dp)) {
-                            if (state.busy) {
-                                GlassIconActionButton(
-                                    onClick = viewModel::stop,
-                                    contentDescription = stringResource(R.string.ai_stop),
-                                    size = 44.dp,
-                                    colors = GlassActionButtonDefaults.tonalColors(),
-                                ) {
-                                    Icon(AppSymbols.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
-                                }
-                            } else {
-                                val canSend = (input.isNotBlank() || state.attachments.isNotEmpty()) &&
-                                    inputSize <= AI_INPUT_LIMIT && !state.historyLoading && !state.attachmentsLoading
-                                GlassIconActionButton(
-                                    onClick = {
-                                        if (viewModel.send(input)) {
-                                            followsBottom = true
-                                            messagesListState.requestScrollToItem(0)
-                                        }
-                                    },
-                                    contentDescription = stringResource(R.string.ai_send),
-                                    size = 44.dp,
-                                    enabled = canSend,
-                                ) {
-                                    Icon(AppSymbols.ArrowUp, contentDescription = null, modifier = Modifier.size(22.dp))
-                                }
-                            }
-                        }
-                    },
-                )
             }
         }
     }
@@ -513,7 +407,7 @@ fun AiScreen(
             onDismissFinished = downloadsDialog::finish,
             title = stringResource(R.string.ai_downloads),
         ) {
-            LazyColumn(Modifier.heightIn(max = 400.dp).fillMaxWidth()) {
+            LazyColumn(Modifier.heightIn(max = dialogListMaxHeight).fillMaxWidth()) {
                 state.downloadNotice?.let { notice ->
                     item(key = "notice") { Text(notice, style = MiuixTheme.textStyles.footnote1) }
                 }
@@ -574,7 +468,7 @@ fun AiScreen(
             onDismissFinished = historyDialog::finish,
             title = stringResource(R.string.ai_history),
         ) {
-            LazyColumn(Modifier.heightIn(max = 400.dp).fillMaxWidth()) {
+            LazyColumn(Modifier.heightIn(max = dialogListMaxHeight).fillMaxWidth()) {
                 if (state.conversations.isEmpty()) {
                     item(key = "empty") { Text(stringResource(R.string.ai_history_empty)) }
                 }
@@ -637,7 +531,7 @@ fun AiScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(AppDimens.DialogGap)) {
                     Text(
                         pending.detail,
-                        modifier = Modifier.heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
+                        modifier = Modifier.heightIn(max = approvalDetailMaxHeight).verticalScroll(rememberScrollState()),
                         style = MiuixTheme.textStyles.footnote1,
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AppDimens.DialogGap)) {
@@ -678,6 +572,188 @@ fun AiScreen(
 }
 
 /**
+ * Composer strip under the chat timeline. The draft is observed only here: keystrokes update the
+ * input field and send button without touching the message list above. Height changes bubble up
+ * so the timeline and "back to latest" button reserve exactly the space the composer covers.
+ */
+@Composable
+private fun AiComposer(
+    viewModel: AiViewModel,
+    busy: Boolean,
+    phase: AiRunPhase?,
+    hasApproval: Boolean,
+    downloadProgress: String?,
+    attachments: List<com.sky22333.skyadb.ai.AiAttachment>,
+    attachmentsLoading: Boolean,
+    historyLoading: Boolean,
+    onHeightChanged: (Int) -> Unit,
+    onSent: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val inputSize = remember(draft) { inputLength(draft) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        viewModel.addAttachments(uris)
+    }
+    Column(
+        modifier
+            .fillMaxWidth()
+            .onSizeChanged { onHeightChanged(it.height) }
+            .animateContentSize(),
+    ) {
+        if (busy) {
+            Row(
+                Modifier.padding(horizontal = AppDimens.ScreenPadding, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CircularProgressIndicator(size = 14.dp, strokeWidth = 2.dp)
+                Text(
+                    downloadProgress ?: stringResource(
+                        when {
+                            hasApproval -> R.string.ai_waiting_approval
+                            phase == AiRunPhase.Preparing -> R.string.ai_preparing
+                            phase == AiRunPhase.Waiting -> R.string.ai_waiting_response
+                            phase == AiRunPhase.Answering -> R.string.ai_answering
+                            else -> R.string.ai_running
+                        },
+                    ),
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = MiuixTheme.textStyles.footnote1,
+                )
+            }
+        }
+        if (attachmentsLoading) {
+            Row(
+                Modifier.padding(horizontal = AppDimens.ScreenPadding, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CircularProgressIndicator(size = 14.dp, strokeWidth = 2.dp)
+                Text(
+                    stringResource(R.string.ai_attachments_loading),
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    style = MiuixTheme.textStyles.footnote1,
+                )
+            }
+        }
+        if (attachments.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = AppDimens.ScreenPadding),
+                horizontalArrangement = Arrangement.spacedBy(AppDimens.CompactGap),
+            ) {
+                items(attachments, key = { it.id }) { attachment ->
+                    Row(
+                        modifier = Modifier
+                            .animateItem()
+                            .widthIn(max = 220.dp)
+                            .squircleSurface(color = MiuixTheme.colorScheme.surfaceContainerHigh, cornerRadius = 14.dp)
+                            .padding(start = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AttachmentThumbnail(attachment.uri, attachment.name)
+                        Text(
+                            attachment.name,
+                            modifier = Modifier.weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MiuixTheme.textStyles.footnote1,
+                        )
+                        IconButton(
+                            onClick = { viewModel.removeAttachment(attachment.id) },
+                            enabled = !busy && !attachmentsLoading,
+                        ) {
+                            Icon(
+                                AppSymbols.Close,
+                                stringResource(R.string.ai_remove_attachment_named, attachment.name),
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (inputSize >= AI_INPUT_LIMIT - 2000) {
+            Text(
+                text = stringResource(
+                    if (inputSize > AI_INPUT_LIMIT) R.string.ai_input_over_limit else R.string.ai_input_count,
+                    inputSize,
+                    AI_INPUT_LIMIT,
+                ),
+                modifier = Modifier.align(Alignment.End).padding(horizontal = 20.dp),
+                style = MiuixTheme.textStyles.footnote1,
+                color = if (inputSize > AI_INPUT_LIMIT) {
+                    MiuixTheme.colorScheme.error
+                } else {
+                    MiuixTheme.colorScheme.onSurfaceVariantSummary
+                },
+            )
+        }
+        // OS4 glass composer: a solid surfaceContainer capsule with 44dp glass actions.
+        TextField(
+            value = draft,
+            onValueChange = viewModel::updateDraft,
+            enabled = !historyLoading,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    start = AppDimens.ScreenPadding,
+                    end = AppDimens.ScreenPadding,
+                    top = AppDimens.FieldGap,
+                    bottom = AppDimens.FieldGap,
+                ),
+            colors = glassTextFieldColors().copy(
+                backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
+            ),
+            cornerRadius = 26.dp,
+            insideMargin = DpSize(12.dp, 18.dp),
+            label = stringResource(R.string.ai_prompt),
+            useLabelAsPlaceholder = true,
+            maxLines = 4,
+            leadingIcon = {
+                Box(Modifier.padding(start = 8.dp, end = 8.dp)) {
+                    GlassIconActionButton(
+                        onClick = { picker.launch(arrayOf("*/*")) },
+                        contentDescription = stringResource(R.string.ai_attach),
+                        size = 44.dp,
+                        enabled = !busy && !attachmentsLoading && !historyLoading,
+                        colors = GlassActionButtonDefaults.tonalColors(),
+                    ) {
+                        Icon(AppSymbols.Add, contentDescription = null, modifier = Modifier.size(22.dp))
+                    }
+                }
+            },
+            trailingIcon = {
+                Box(Modifier.padding(start = 8.dp, end = 8.dp)) {
+                    if (busy) {
+                        GlassIconActionButton(
+                            onClick = viewModel::stop,
+                            contentDescription = stringResource(R.string.ai_stop),
+                            size = 44.dp,
+                            colors = GlassActionButtonDefaults.tonalColors(),
+                        ) {
+                            Icon(AppSymbols.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
+                        }
+                    } else {
+                        val canSend = (draft.isNotBlank() || attachments.isNotEmpty()) &&
+                            inputSize <= AI_INPUT_LIMIT && !historyLoading && !attachmentsLoading
+                        GlassIconActionButton(
+                            onClick = { if (viewModel.send(draft)) onSent() },
+                            contentDescription = stringResource(R.string.ai_send),
+                            size = 44.dp,
+                            enabled = canSend,
+                        ) {
+                            Icon(AppSymbols.ArrowUp, contentDescription = null, modifier = Modifier.size(22.dp))
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
+
+/**
  * Assistant reply bubble. Streaming text is observed from its dedicated flow here, so token
  * chunks only recompose this one bubble (and re-render its markdown) rather than the whole chat
  * screen, header, composer and timeline.
@@ -691,8 +767,8 @@ private fun AssistantAnswer(
     markdownStyle: com.swmansion.enriched.markdown.compose.MarkdownStyle,
     onLinkClick: (String) -> Unit,
 ) {
-    val live by streamingFlow.collectAsStateWithLifecycle()
-    val source = if (streaming && live?.id == messageId) live?.text ?: text else text
+    val live = rememberLiveStreaming(streaming, streamingFlow)
+    val source = if (streaming && live != null && live.id == messageId) live.text else text
     val displayed = smoothStreamingText(messageId, source, streaming)
     val renderText = remember(displayed) { separateMarkdownTables(displayed) }
     EnrichedMarkdownText(
@@ -700,6 +776,16 @@ private fun AssistantAnswer(
         style = markdownStyle,
         onLinkClick = onLinkClick,
     )
+}
+
+@Composable
+private fun rememberLiveStreaming(
+    streaming: Boolean,
+    streamingFlow: StateFlow<AiStreamingAnswer?>,
+): AiStreamingAnswer? {
+    if (!streaming) return null
+    val live by streamingFlow.collectAsStateWithLifecycle()
+    return live
 }
 
 private const val AiBottomKey = "ai-bottom"
@@ -942,11 +1028,13 @@ private fun AiConfigPage(
     val backdrop = LocalPageBackdrop.current
     fun releaseTemporaryDirectory() {
         if (config.documentTree.isNotEmpty() && config.documentTree != initial.documentTree) {
-            runCatching {
+            try {
                 context.contentResolver.releasePersistableUriPermission(
                     Uri.parse(config.documentTree),
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
+            } catch (_: SecurityException) {
+                // The grant was already released or revoked.
             }
         }
     }
@@ -1277,8 +1365,9 @@ private fun McpServerEditor(
         onDismissFinished = onDismissFinished,
         title = stringResource(if (isNew) R.string.ai_mcp_add else R.string.ai_mcp_server),
     ) {
+        val editorMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).coerceIn(160f, 420f).dp
         Column(
-            modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+            modifier = Modifier.heightIn(max = editorMaxHeight).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(AppDimens.FieldGap),
         ) {
             GlassInputField(value = draft.name, onValueChange = { update(draft.copy(name = it)) }, modifier = Modifier.fillMaxWidth(), label = stringResource(R.string.ai_mcp_name), enabled = !testing)
@@ -1354,70 +1443,81 @@ private fun AiWelcome(
     modifier: Modifier = Modifier,
     onSuggestionClick: (String) -> Unit,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Box(
+    BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+        val compact = maxHeight < 420.dp
+        Column(
             modifier = Modifier
-                .size(84.dp)
-                .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape),
-            contentAlignment = Alignment.Center,
+                .align(Alignment.Center)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = if (compact) 4.dp else 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                imageVector = AppSymbols.Ai,
-                contentDescription = null,
-                modifier = Modifier.size(42.dp),
-                tint = MiuixTheme.colorScheme.primary,
-            )
-        }
-        Spacer(modifier = Modifier.height(18.dp))
-        Text(
-            text = stringResource(R.string.ai_welcome_title),
-            style = MiuixTheme.textStyles.title3,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.ai_empty),
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            style = MiuixTheme.textStyles.body2,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(24.dp))
-        aiSuggestions.chunked(2).forEach { rowItems ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Box(
+                modifier = Modifier
+                    .size(if (compact) 40.dp else 80.dp)
+                    .background(MiuixTheme.colorScheme.primary.copy(alpha = 0.10f), CircleShape),
+                contentAlignment = Alignment.Center,
             ) {
-                rowItems.forEach { suggestion ->
-                    val label = stringResource(suggestion.titleRes)
-                    Card(
-                        onClick = { onSuggestionClick(label) },
-                        modifier = Modifier.weight(1f),
-                        cornerRadius = AppDimens.CardRadius,
-                        colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
-                        showIndication = true,
-                        pressFeedbackType = PressFeedbackType.Sink,
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Icon(
+                    imageVector = AppSymbols.Ai,
+                    contentDescription = null,
+                    modifier = Modifier.size(if (compact) 22.dp else 40.dp),
+                    tint = MiuixTheme.colorScheme.primary,
+                )
+            }
+            Spacer(modifier = Modifier.height(if (compact) 6.dp else 16.dp))
+            Text(
+                text = stringResource(R.string.ai_welcome_title),
+                style = MiuixTheme.textStyles.title3,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.ai_empty),
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                style = MiuixTheme.textStyles.body2,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(if (compact) 8.dp else 22.dp))
+            aiSuggestions.chunked(2).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = if (compact) 6.dp else 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    rowItems.forEach { suggestion ->
+                        val label = stringResource(suggestion.titleRes)
+                        Card(
+                            onClick = { onSuggestionClick(label) },
+                            modifier = Modifier.weight(1f),
+                            cornerRadius = AppDimens.CardRadius,
+                            colors = CardDefaults.defaultColors(color = MiuixTheme.colorScheme.surfaceContainer),
+                            showIndication = true,
+                            pressFeedbackType = PressFeedbackType.Sink,
                         ) {
-                        Icon(
-                            imageVector = suggestion.icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = MiuixTheme.colorScheme.primary,
-                        )
-                            Text(
-                                text = label,
-                                style = MiuixTheme.textStyles.footnote1,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(
+                                    horizontal = 12.dp,
+                                    vertical = if (compact) 7.dp else 12.dp,
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = suggestion.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MiuixTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    text = label,
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }

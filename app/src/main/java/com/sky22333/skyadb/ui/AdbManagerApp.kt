@@ -2,9 +2,11 @@ package com.sky22333.skyadb.ui
 
 import android.os.Build
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +40,6 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -48,7 +50,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
@@ -64,6 +65,7 @@ import com.sky22333.skyadb.ui.ai.AiScreen
 import com.sky22333.skyadb.ui.ai.AiSettingsScreen
 import com.sky22333.skyadb.ui.apps.AppsScreen
 import com.sky22333.skyadb.ui.components.AppSymbols
+import com.sky22333.skyadb.ui.components.LocalPageStartPadding
 import com.sky22333.skyadb.ui.components.LocalWideLayout
 import com.sky22333.skyadb.ui.components.rememberDialogMounted
 import com.sky22333.skyadb.ui.device.DeviceScreen
@@ -119,6 +121,9 @@ private val RailReservedWidth = GlassNavigationRailDefaults.Margin + GlassNaviga
 @Composable
 fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState = rememberLazyListState()) {
     val stack = rememberNavBackStack<Route>(Route(RootRoute))
+    // Kept above the nav host so each root tab keeps its scroll and input state across tab
+    // switches and sub-page visits instead of resetting when the root entry leaves composition.
+    val tabStateHolder = rememberSaveableStateHolder()
     var selectedTab by rememberSaveable { mutableStateOf(AppDestination.Home.route) }
     val current = (stack.lastOrNull() as? Route)?.name ?: RootRoute
     val showBottomBar = current == RootRoute
@@ -178,9 +183,14 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
         .union(WindowInsets.displayCutout)
         .union(WindowInsets.captionBar)
     val storageErrors by StorageReadErrors.state.collectAsStateWithLifecycle()
-    // One whole-page recording serves the floating navigation bar and all glass dialogs. It is
-    // applied inside the content area so the root Scaffold's popup host stays outside the capture.
-    val pageBackdrop = if (blurActive) rememberLayerBackdrop(backgroundColor = surface) else null
+    // The full-page recording serves dialogs and the floating bottom bar; on wide layouts a
+    // separate content-only recording feeds the rail so it never samples itself. Mirror owns the
+    // whole window as a live video surface and needs no page recording at all.
+    val pageBackdrop = if (blurActive && current != MirrorRoute) rememberLayerBackdrop(backgroundColor = surface) else null
+    val railBackdrop = if (blurActive && current == RootRoute) rememberLayerBackdrop(backgroundColor = surface) else null
+    val alignedRailInsets = remember(safeInsets) {
+        safeInsets.union(WindowInsets(top = GlassNavigationRailDefaults.MinTopInset))
+    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -190,17 +200,21 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
         val direction = LocalLayoutDirection.current
         val safePadding = safeInsets.asPaddingValues()
         val usableWidth = maxWidth - safePadding.calculateLeftPadding(direction) - safePadding.calculateRightPadding(direction)
-        val wide = usableWidth >= 600.dp && (maxWidth >= 840.dp || maxHeight < maxWidth * 1.2f)
+        val wide = usableWidth >= 600.dp && (usableWidth >= 840.dp || maxHeight < usableWidth * 1.2f)
         val bottomInset = safePadding.calculateBottomPadding()
         val showBottomNavigation = showBottomBar && !wide
         val showRail = showBottomBar && wide
+        val recordingRail = railBackdrop?.takeIf { showRail }
 
-        val navItems = bottomDestinations.map { destination ->
-            GlassNavigationItem(
-                icon = destination.icon,
-                label = stringResource(destination.labelRes),
-                contentDescription = stringResource(destination.labelRes),
-            )
+        val navLabels = bottomDestinations.map { stringResource(it.labelRes) }
+        val navItems = remember(navLabels) {
+            bottomDestinations.mapIndexed { index, destination ->
+                GlassNavigationItem(
+                    icon = destination.icon,
+                    label = navLabels[index],
+                    contentDescription = navLabels[index],
+                )
+            }
         }
         val selectedIndex = bottomDestinations.indexOfFirst { it.route == selectedTab }.coerceAtLeast(0)
         val railState = rememberGlassNavigationRailState(initialExpanded = true)
@@ -237,39 +251,43 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
             val aiBottomInset = (if (showBottomNavigation) maxOf(barBottomPadding, bottomInset) else bottomInset) + 4.dp
             CompositionLocalProvider(
                 LocalWideLayout provides wide,
+                LocalPageStartPadding provides if (showRail) RailReservedWidth else 0.dp,
                 LocalPageBackdrop provides pageBackdrop,
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (showRail) Modifier.padding(start = RailReservedWidth) else Modifier),
+                        .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier),
                 ) {
+                    // The content recording excludes the rail, which sits above it and samples it.
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier),
+                            .then(if (recordingRail != null) Modifier.layerBackdrop(recordingRail) else Modifier),
                     ) {
-                        if (aiVisited && sharedAiViewModel != null) {
+                        if (sharedAiViewModel != null) {
                             val chatVisible = selectedTab == AppDestination.Ai.route && current == RootRoute
-                            val chatAlpha by animateFloatAsState(if (chatVisible) 1f else 0f, tween(220), label = "chat-tab")
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .zIndex(if (chatVisible) 1f else -1f)
-                                    .alpha(chatAlpha)
-                                    .then(if (!chatVisible) Modifier.clearAndSetSemantics {} else Modifier)
-                                    .windowInsetsPadding(
-                                        WindowInsets.ime.union(WindowInsets(bottom = aiBottomInset)).only(WindowInsetsSides.Bottom),
-                                    )
-                                    .background(surface),
+                            AnimatedVisibility(
+                                visible = chatVisible,
+                                enter = fadeIn(tween(220)),
+                                exit = fadeOut(tween(200)),
+                                modifier = Modifier.fillMaxSize().zIndex(1f),
                             ) {
-                                AiScreen(
-                                    viewModel = sharedAiViewModel,
-                                    onSettingsClick = { navigate(AiSettingsRoute) },
-                                    listState = aiListState,
-                                    followState = aiFollowsBottom,
-                                    visible = chatVisible,
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .windowInsetsPadding(
+                                            WindowInsets.ime.union(WindowInsets(bottom = aiBottomInset)).only(WindowInsetsSides.Bottom),
+                                        )
+                                        .background(surface),
+                                ) {
+                                    AiScreen(
+                                        viewModel = sharedAiViewModel,
+                                        onSettingsClick = { navigate(AiSettingsRoute) },
+                                        listState = aiListState,
+                                        followState = aiFollowsBottom,
+                                    )
+                                }
                             }
                         }
                         NavDisplay(
@@ -294,7 +312,6 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
                                         RootRoute -> {
                                             // Crossfade drops the outgoing tab subtree; keep its saveable
                                             // state so switching tabs restores scroll positions.
-                                            val tabStateHolder = rememberSaveableStateHolder()
                                             Crossfade(
                                                 targetState = selectedTab,
                                                 animationSpec = tween(220),
@@ -356,22 +373,8 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
                         }
                     }
 
-                    if (showRail) {
-                        GlassNavigationRail(
-                            items = navItems,
-                            selectedIndex = selectedIndex,
-                            onSelect = { index -> selectTab(bottomDestinations[index].route) },
-                            backdrop = pageBackdrop,
-                            state = railState,
-                            showToggle = false,
-                            modifier = Modifier.align(Alignment.TopStart),
-                        )
-                    }
-
                     // Soft strip behind the system navigation bar so scrolling rows never clash
-                    // with three-button navigation. The floating capsule samples the unscrimmed
-                    // recording above it, keeping its glass look intact. The mirror page owns the
-                    // whole window in black, so the page-coloured strip would glow over its video.
+                    // with three-button navigation. Drawn before the rail so the rail stays crisp.
                     if (bottomInset > 0.dp && current != MirrorRoute) {
                         Box(
                             modifier = Modifier
@@ -382,6 +385,23 @@ fun AdbManagerApp(aiViewModel: AiViewModel? = null, aiListState: LazyListState =
                                     Brush.verticalGradient(
                                         listOf(surface.copy(alpha = 0f), surface),
                                     ),
+                                ),
+                        )
+                    }
+
+                    if (showRail) {
+                        GlassNavigationRail(
+                            items = navItems,
+                            selectedIndex = selectedIndex,
+                            onSelect = { index -> selectTab(bottomDestinations[index].route) },
+                            backdrop = recordingRail,
+                            state = railState,
+                            showToggle = false,
+                            defaultWindowInsetsPadding = false,
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .windowInsetsPadding(
+                                    alignedRailInsets.exclude(WindowInsets(bottom = GlassNavigationRailDefaults.Margin)),
                                 ),
                         )
                     }

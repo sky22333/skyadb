@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,11 +85,12 @@ internal fun FastbootActions(
     }
     val target = fastbootPartitionTarget(state.partition, state.slot)
     val invalidPartition = target == null
+    val contentMaxHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).coerceIn(160f, 540f).dp
     GlassOverlayDialog(show = true, onDismissRequest = ::close, title = title) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 540.dp)
+                .heightIn(max = contentMaxHeight)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

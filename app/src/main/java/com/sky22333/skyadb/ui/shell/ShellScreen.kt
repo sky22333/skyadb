@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -217,8 +219,8 @@ private fun ShellOutputSection(output: String, onCopy: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 120.dp, max = 320.dp)
-                        .verticalScroll(rememberScrollState())
-                        .horizontalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState(), overscrollEffect = null)
+                        .horizontalScroll(rememberScrollState(), overscrollEffect = null),
                 ) {
                     Text(
                         text = output,
@@ -246,11 +248,12 @@ internal fun ShellHistorySection(
                     style = MiuixTheme.textStyles.footnote1,
                 )
             } else {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    overscrollEffect = null,
                 ) {
-                    history.forEach { command ->
+                    items(history, key = { it }) { command ->
                         Card(
                             onClick = { onHistoryCommandClick(command) },
                             cornerRadius = AppDimens.ControlRadius,

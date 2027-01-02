@@ -102,7 +102,11 @@ private fun LocalAppsContent(
         item(key = "header") {
             SectionHeader(
                 title = stringResource(R.string.local_apps_user_apps_title),
-                description = stringResource(R.string.local_apps_list_desc_format, filteredApps.size),
+                description = if (uiState.loading && uiState.apps.isEmpty()) {
+                    null
+                } else {
+                    stringResource(R.string.local_apps_list_desc_format, filteredApps.size)
+                },
             )
         }
         if (!uiState.loading && filteredApps.isEmpty()) {

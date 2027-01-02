@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -72,6 +73,7 @@ import com.sky22333.skyadb.ui.components.EmptyState
 import com.sky22333.skyadb.ui.components.GlassInputField
 import com.sky22333.skyadb.ui.components.GlassOverlayDialog
 import com.sky22333.skyadb.ui.components.InlineTextAction
+import com.sky22333.skyadb.ui.components.LocalPageStartPadding
 import com.sky22333.skyadb.ui.components.LocalWideLayout
 import com.sky22333.skyadb.ui.components.rememberDialogMounted
 import com.sky22333.skyadb.ui.components.TopBarAction
@@ -308,121 +310,125 @@ internal fun FileManagerContent(
                     },
                 ),
         ) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+                    .padding(start = LocalPageStartPadding.current)
                     .padding(inner)
                     .padding(bottom = maxOf(bottomPadding, bottomInset)),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                AnimatedVisibility(
-                    visible = uiState.needsStoragePermission,
-                    enter = fadeIn(FileMotion),
-                    exit = fadeOut(tween(100)),
-                ) {
-                    PermissionBanner(onRequestStoragePermission = onRequestStoragePermission)
-                }
-
-                AnimatedVisibility(
-                    visible = transferring,
-                    enter = fadeIn(FileMotion),
-                    exit = fadeOut(tween(100)),
-                ) {
-                    TransferProgress(status = uiState.operationStatus)
-                }
-
-                if (wide) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
+                Column(modifier = Modifier.widthIn(max = AppDimens.MaxContentWidth).fillMaxSize()) {
+                    AnimatedVisibility(
+                        visible = uiState.needsStoragePermission,
+                        enter = fadeIn(FileMotion),
+                        exit = fadeOut(tween(100)),
                     ) {
-                        PaneSection(
+                        PermissionBanner(onRequestStoragePermission = onRequestStoragePermission)
+                    }
+
+                    AnimatedVisibility(
+                        visible = transferring,
+                        enter = fadeIn(FileMotion),
+                        exit = fadeOut(tween(100)),
+                    ) {
+                        TransferProgress(status = uiState.operationStatus)
+                    }
+
+                    if (wide) {
+                        Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight(),
-                            paneId = FilePaneId.Local,
-                            pane = uiState.local,
-                            selectedPaths = uiState.selectedPaths.takeIf { uiState.activePane == FilePaneId.Local }.orEmpty(),
-                            active = uiState.activePane == FilePaneId.Local,
-                            enabled = !transferring,
-                            listState = localListState,
-                            scroll = scroll,
-                            onOverscroll = onOverscroll,
-                            onActivatePane = onActivatePane,
-                            onPathClick = onPathClick,
-                            onOpenEntry = onOpenEntry,
-                            onSelectEntry = onSelectEntry,
-                            onLongPressEntry = onEntryLongPress,
-                            onNavigateUp = { onGoUpPane(FilePaneId.Local) },
+                                .fillMaxWidth(),
+                        ) {
+                            PaneSection(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                paneId = FilePaneId.Local,
+                                pane = uiState.local,
+                                selectedPaths = uiState.selectedPaths.takeIf { uiState.activePane == FilePaneId.Local }.orEmpty(),
+                                active = uiState.activePane == FilePaneId.Local,
+                                enabled = !transferring,
+                                listState = localListState,
+                                scroll = scroll,
+                                onOverscroll = onOverscroll,
+                                onActivatePane = onActivatePane,
+                                onPathClick = onPathClick,
+                                onOpenEntry = onOpenEntry,
+                                onSelectEntry = onSelectEntry,
+                                onLongPressEntry = onEntryLongPress,
+                                onNavigateUp = { onGoUpPane(FilePaneId.Local) },
+                            )
+                            PaneSection(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                paneId = FilePaneId.Remote,
+                                pane = uiState.remote,
+                                selectedPaths = uiState.selectedPaths.takeIf { uiState.activePane == FilePaneId.Remote }.orEmpty(),
+                                active = uiState.activePane == FilePaneId.Remote,
+                                enabled = !transferring,
+                                listState = remoteListState,
+                                scroll = scroll,
+                                onOverscroll = onOverscroll,
+                                onActivatePane = onActivatePane,
+                                onPathClick = onPathClick,
+                                onOpenEntry = onOpenEntry,
+                                onSelectEntry = onSelectEntry,
+                                onLongPressEntry = onEntryLongPress,
+                                onNavigateUp = { onGoUpPane(FilePaneId.Remote) },
+                            )
+                        }
+                    } else {
+                        GlassSegmentedTabRow(
+                            tabs = listOf(
+                                stringResource(R.string.files_side_local),
+                                stringResource(R.string.files_side_remote),
+                            ),
+                            selectedIndex = if (uiState.activePane == FilePaneId.Local) 0 else 1,
+                            onSelect = { index ->
+                                onActivatePane(if (index == 0) FilePaneId.Local else FilePaneId.Remote)
+                            },
+                            backdrop = segmentedBackdrop,
+                            surfaceAlpha = 0f,
+                            shadow = null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = AppDimens.ScreenPadding, end = AppDimens.ScreenPadding, top = 4.dp),
                         )
-                        PaneSection(
+                        PathBar(
+                            path = active.path,
+                            onClick = onPathClick,
+                            modifier = Modifier.padding(
+                                start = AppDimens.ScreenPadding,
+                                end = AppDimens.ScreenPadding,
+                                top = AppDimens.CompactGap,
+                                bottom = 4.dp,
+                            ),
+                        )
+                        FilePane(
                             modifier = Modifier
                                 .weight(1f)
-                                .fillMaxHeight(),
-                            paneId = FilePaneId.Remote,
-                            pane = uiState.remote,
-                            selectedPaths = uiState.selectedPaths.takeIf { uiState.activePane == FilePaneId.Remote }.orEmpty(),
-                            active = uiState.activePane == FilePaneId.Remote,
+                                .fillMaxWidth(),
+                            paneId = uiState.activePane,
+                            pane = active,
+                            selectedPaths = uiState.selectedPaths,
                             enabled = !transferring,
-                            listState = remoteListState,
+                            listState = activeListState,
                             scroll = scroll,
                             onOverscroll = onOverscroll,
-                            onActivatePane = onActivatePane,
-                            onPathClick = onPathClick,
+                            onActivate = { onActivatePane(uiState.activePane) },
                             onOpenEntry = onOpenEntry,
                             onSelectEntry = onSelectEntry,
                             onLongPressEntry = onEntryLongPress,
-                            onNavigateUp = { onGoUpPane(FilePaneId.Remote) },
+                            onNavigateUp = { onGoUpPane(uiState.activePane) },
                         )
                     }
-                } else {
-                    GlassSegmentedTabRow(
-                        tabs = listOf(
-                            stringResource(R.string.files_side_local),
-                            stringResource(R.string.files_side_remote),
-                        ),
-                        selectedIndex = if (uiState.activePane == FilePaneId.Local) 0 else 1,
-                        onSelect = { index ->
-                            onActivatePane(if (index == 0) FilePaneId.Local else FilePaneId.Remote)
-                        },
-                        backdrop = segmentedBackdrop,
-                        surfaceAlpha = 0f,
-                        shadow = null,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = AppDimens.ScreenPadding, end = AppDimens.ScreenPadding, top = 4.dp),
-                    )
-                    PathBar(
-                        path = active.path,
-                        onClick = onPathClick,
-                        modifier = Modifier.padding(
-                            start = AppDimens.ScreenPadding,
-                            end = AppDimens.ScreenPadding,
-                            top = AppDimens.CompactGap,
-                            bottom = 4.dp,
-                        ),
-                    )
-                    FilePane(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        paneId = uiState.activePane,
-                        pane = active,
-                        selectedPaths = uiState.selectedPaths,
-                        enabled = !transferring,
-                        listState = activeListState,
-                        scroll = scroll,
-                        onOverscroll = onOverscroll,
-                        onActivate = { onActivatePane(uiState.activePane) },
-                        onOpenEntry = onOpenEntry,
-                        onSelectEntry = onSelectEntry,
-                        onLongPressEntry = onEntryLongPress,
-                        onNavigateUp = { onGoUpPane(uiState.activePane) },
-                    )
-                }
 
-                StatusFooter(status = uiState.operationStatus)
+                    StatusFooter(status = uiState.operationStatus)
+                }
             }
         }
     }
@@ -431,16 +437,30 @@ internal fun FileManagerContent(
     val syncPathLabel = stringResource(R.string.files_sync_path_desc)
     val transferLabel = stringResource(R.string.files_transfer_selected)
     val deleteLabel = stringResource(R.string.files_delete_selected)
-    val moreEntries = DropdownEntry(buildList {
-        add(DropdownItem(text = newFolderLabel, onClick = onNewFolderClick))
-        add(DropdownItem(text = syncPathLabel, onClick = onSyncClick))
-        if (uiState.selectedFiles.isNotEmpty()) {
-            add(DropdownItem(text = transferLabel, onClick = onTransferClick))
-        }
-        if (selectedCount > 0) {
-            add(DropdownItem(text = deleteLabel, onClick = onDeleteSelected))
-        }
-    })
+    val hasSelectedFiles = uiState.selectedFiles.isNotEmpty()
+    val moreEntries = remember(
+        newFolderLabel,
+        syncPathLabel,
+        transferLabel,
+        deleteLabel,
+        hasSelectedFiles,
+        selectedCount,
+        onNewFolderClick,
+        onSyncClick,
+        onTransferClick,
+        onDeleteSelected,
+    ) {
+        DropdownEntry(buildList {
+            add(DropdownItem(text = newFolderLabel, onClick = onNewFolderClick))
+            add(DropdownItem(text = syncPathLabel, onClick = onSyncClick))
+            if (hasSelectedFiles) {
+                add(DropdownItem(text = transferLabel, onClick = onTransferClick))
+            }
+            if (selectedCount > 0) {
+                add(DropdownItem(text = deleteLabel, onClick = onDeleteSelected))
+            }
+        })
+    }
     GlassIconDropdownMenu(
         show = moreExpanded && !transferring,
         onDismissRequest = { moreExpanded = false },

@@ -82,6 +82,13 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 /** True when the window is wide enough to prefer a navigation rail and fixed top app bars. */
 val LocalWideLayout = staticCompositionLocalOf { false }
 
+/**
+ * Start-side clearance reserved for the floating wide-screen navigation rail. Pages apply it to
+ * their top bar content and list content while keeping the page background and backdrop full
+ * bleed, matching the official OS4 adaptive shell.
+ */
+val LocalPageStartPadding = staticCompositionLocalOf { 0.dp }
+
 /** Standard corner radius of grouped cards, matching Miuix's default card shape. */
 internal val GroupCardCorner = 16.dp
 
@@ -169,6 +176,7 @@ fun AppGlassTopBar(
 ) {
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val alignedTop = rememberAppTopInset(safe)
+    val startPadding = LocalPageStartPadding.current
     GlassTopAppBar(
         title = title,
         subtitle = subtitle,
@@ -181,6 +189,7 @@ fun AppGlassTopBar(
         defaultWindowInsetsPadding = false,
         contentModifier = Modifier
             .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+            .padding(start = startPadding)
             .windowInsetsPadding(alignedTop)
             .consumeWindowInsets(WindowInsets.systemBars.only(WindowInsetsSides.Top)),
         navigationIcon = { if (onBack != null) BackButton(onBack) },
@@ -251,6 +260,8 @@ fun AppListPage(
         },
         bottomBar = bottomBar,
     ) { inner ->
+        // Keep the background and recording full width so the floating rail can sample the page
+        // behind it; shift only the content and top bar clear of the rail.
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -260,39 +271,46 @@ fun AppListPage(
                     } else {
                         Modifier.background(MiuixTheme.colorScheme.surface)
                     },
-                )
-                .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal)),
-            contentAlignment = Alignment.TopCenter,
+                ),
         ) {
-            // Delegate to Scaffold's PaddingValues and resolve it during layout. Caching the
-            // resolved dp values in composition left the content padding at the collapsed height
-            // after the bar re-expanded, so the large title stayed over the page content; it also
-            // recomposed the whole page on every frame of the collapse.
-            val padding = remember(inner, bottomPadding, safeBottom) {
-                object : PaddingValues {
-                    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = AppDimens.ScreenPadding
-                    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = AppDimens.ScreenPadding
-                    override fun calculateTopPadding(): Dp = inner.calculateTopPadding() + 4.dp
-                    // Reserve the pinned bottom bar height too so the list can scroll its last
-                    // item fully above a page footer instead of hiding it behind the footer.
-                    override fun calculateBottomPadding(): Dp =
-                        maxOf(bottomPadding, safeBottom) + inner.calculateBottomPadding() + 16.dp
-                }
-            }
-            LazyColumn(
-                state = listState,
+            val startPadding = LocalPageStartPadding.current
+            Box(
                 modifier = Modifier
-                    .widthIn(max = AppDimens.MaxContentWidth)
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom))
-                    .overScrollVertical(onOffsetChanged = onOverscroll)
-                    .nestedScroll(scroll.nestedScrollConnection)
-                    .consumeWindowInsets(padding),
-                contentPadding = padding,
-                verticalArrangement = verticalArrangement,
-                overscrollEffect = null,
-                content = content,
-            )
+                    .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+                    .padding(start = startPadding),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                // Delegate to Scaffold's PaddingValues and resolve it during layout. Caching the
+                // resolved dp values in composition left the content padding at the collapsed height
+                // after the bar re-expanded, so the large title stayed over the page content; it also
+                // recomposed the whole page on every frame of the collapse.
+                val padding = remember(inner, bottomPadding, safeBottom) {
+                    object : PaddingValues {
+                        override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = AppDimens.ScreenPadding
+                        override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = AppDimens.ScreenPadding
+                        override fun calculateTopPadding(): Dp = inner.calculateTopPadding() + 4.dp
+                        // Reserve the pinned bottom bar height too so the list can scroll its last
+                        // item fully above a page footer instead of hiding it behind the footer.
+                        override fun calculateBottomPadding(): Dp =
+                            maxOf(bottomPadding, safeBottom) + inner.calculateBottomPadding() + 16.dp
+                    }
+                }
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .widthIn(max = AppDimens.MaxContentWidth)
+                        .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom))
+                        .overScrollVertical(onOffsetChanged = onOverscroll)
+                        .nestedScroll(scroll.nestedScrollConnection)
+                        .consumeWindowInsets(padding),
+                    contentPadding = padding,
+                    verticalArrangement = verticalArrangement,
+                    overscrollEffect = null,
+                    content = content,
+                )
+            }
         }
     }
 }

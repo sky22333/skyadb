@@ -164,7 +164,11 @@ internal fun AppsContent(
         item(key = "header") {
             SectionHeader(
                 title = stringResource(R.string.apps_list_title),
-                description = stringResource(R.string.apps_list_desc_format, filteredApps.size),
+                description = if (uiState.loading && uiState.apps.isEmpty()) {
+                    null
+                } else {
+                    stringResource(R.string.apps_list_desc_format, filteredApps.size)
+                },
             )
         }
         if (!uiState.loading && filteredApps.isEmpty()) {
@@ -243,13 +247,13 @@ internal fun AppFilterRow(
     apps: List<AppInfo>,
     onFilterChanged: (AppFilter) -> Unit,
 ) {
-    val userCount = apps.count { !it.isSystem }
-    val systemCount = apps.count { it.isSystem }
-    val counts = mapOf(
-        AppFilter.All to apps.size,
-        AppFilter.User to userCount,
-        AppFilter.System to systemCount,
-    )
+    val counts = remember(apps) {
+        mapOf(
+            AppFilter.All to apps.size,
+            AppFilter.User to apps.count { !it.isSystem },
+            AppFilter.System to apps.count { it.isSystem },
+        )
+    }
 
     FlatTabRow(
         tabs = AppFilter.entries.map { "${stringResource(it.labelRes)} ${counts[it] ?: 0}" },

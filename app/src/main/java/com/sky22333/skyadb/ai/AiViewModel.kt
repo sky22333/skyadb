@@ -28,7 +28,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,6 +95,16 @@ class AiViewModel internal constructor(private val store: AiConfigStore, private
     private val downloads by lazy { NetworkDownloadManager(AppServices.context, persistentDirectory = downloadsDirectory) }
     private val state = MutableStateFlow(AiState())
     val uiState = state.asStateFlow()
+    /** Draft-only view used by the composer so typing never recomposes the message timeline. */
+    val draft: StateFlow<String> = state.map { it.draft }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, state.value.draft)
+
+    /**
+     * Screen-level state without the draft field: typing updates only [draft], so the timeline,
+     * top bar and dialogs never recompose per keystroke.
+     */
+    val screenState: StateFlow<AiState> = state.map { it.copy(draft = "") }.distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), state.value.copy(draft = ""))
     private val _streaming = MutableStateFlow<AiStreamingAnswer?>(null)
     val streaming = _streaming.asStateFlow()
     private val history = mutableListOf<Turn>()

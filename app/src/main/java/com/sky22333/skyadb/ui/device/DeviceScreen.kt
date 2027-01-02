@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -421,6 +422,7 @@ private fun DeviceHeroCard(
 private fun DeviceInfoDialog(visible: Boolean, uiState: DeviceUiState, onDismiss: () -> Unit) {
     val host = rememberDialogMounted(visible.takeIf { it })
     if (!host.mounted) return
+    val maxContentHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).coerceIn(140f, 420f).dp
     GlassDialog(
         show = visible,
         onDismissRequest = onDismiss,
@@ -431,7 +433,7 @@ private fun DeviceInfoDialog(visible: Boolean, uiState: DeviceUiState, onDismiss
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 420.dp)
+                .heightIn(max = maxContentHeight)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(AppDimens.DialogGap),
         ) {

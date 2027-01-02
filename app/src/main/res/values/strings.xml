@@ -146,7 +146,7 @@
     <string name="local_apps_refresh_desc">Refresh local apps</string>
     <string name="local_apps_search_label">Search local apps</string>
     <string name="local_apps_user_apps_title">User apps</string>
-    <string name="local_apps_list_desc_format">%1$d total, only launchable single-APK apps are supported</string>
+    <string name="local_apps_list_desc_format">%1$d apps · launchable single-APK apps only</string>
     <string name="local_apps_empty_title">No apps to show</string>
     <string name="local_apps_empty_message">No user apps were found, or the current search has no results.</string>
     <string name="local_apps_install_unsupported">Unsupported</string>
@@ -240,14 +240,14 @@
     <string name="command_copy_result">Copy result</string>
     <string name="command_result_copied">Result copied</string>
     <string name="fastboot_command_placeholder">e.g. fastboot getvar product</string>
-    <string name="adb_command_input_hint">Accepts shell commands with or without the adb shell prefix.</string>
-    <string name="fastboot_command_input_hint">Accepts fastboot getvar product or getvar:product.</string>
-    <string name="command_wrong_mode">The command prefix does not match the current connection. Connect an ADB or Fastboot device of the matching type.</string>
-    <string name="command_devices_hint">devices lists devices on the host. View connected devices in USB OTG on the home page.</string>
-    <string name="command_host_only_hint">This desktop client command is not supported here. Use the connection, app or file management pages for those operations.</string>
-    <string name="command_client_options_hint">Commands use the device connected in this app. Remove desktop client options such as -s, -d and -t; interactive shell options are not supported.</string>
-    <string name="command_fastboot_syntax_hint">Enter one Fastboot command, such as fastboot getvar product, getvar:product or fastboot reboot.</string>
-    <string name="command_fastboot_file_hint">This command requires an image transfer workflow. This console does not support uploading or flashing image files.</string>
+    <string name="adb_command_input_hint">Enter a shell command, with or without the adb shell prefix.</string>
+    <string name="fastboot_command_input_hint">e.g. fastboot getvar product or getvar:product.</string>
+    <string name="command_wrong_mode">Command prefix doesn\'t match the current connection. Connect an ADB or Fastboot device of the matching type.</string>
+    <string name="command_devices_hint">devices lists host devices. See connected devices under USB OTG on the home page.</string>
+    <string name="command_host_only_hint">This desktop command isn\'t supported here. Use the matching in-app page instead.</string>
+    <string name="command_client_options_hint">Remove desktop client options such as -s, -d and -t. Interactive shell options aren\'t supported.</string>
+    <string name="command_fastboot_syntax_hint">Enter one Fastboot command, e.g. fastboot getvar product or reboot.</string>
+    <string name="command_fastboot_file_hint">This command needs an image transfer workflow, which this console doesn\'t support.</string>
     <string name="action_execute">Execute</string>
     <string name="shell_output_title">Output</string>
     <string name="shell_no_output">No output yet</string>
@@ -291,9 +291,9 @@
     <string name="pairing_guide_title">Instructions</string>
     <string name="action_collapse">Collapse</string>
     <string name="action_expand">Expand</string>
-    <string name="pairing_guide_step1">Enable wireless debugging on the target device and choose pairing code pairing.</string>
-    <string name="pairing_guide_step2">Enter the IP, temporary port, and 6-digit pairing code from the pairing dialog.</string>
-    <string name="pairing_guide_step3">After pairing succeeds, tap \"Go connect\" and confirm the address to connect.</string>
+    <string name="pairing_guide_step1">Enable wireless debugging on the target and choose pair with code.</string>
+    <string name="pairing_guide_step2">Enter the IP, port and 6-digit code shown in the pairing dialog.</string>
+    <string name="pairing_guide_step3">After pairing, tap Go connect and confirm the address.</string>
     <string name="pairing_info_title">Pairing info</string>
     <string name="pairing_ip_label">Pairing IP</string>
     <string name="pairing_port_label">Pairing port</string>
@@ -396,7 +396,7 @@
     <string name="repo_fastboot_no_device_info">Device details aren\'t available in Fastboot mode</string>
     <string name="repo_fastboot_no_device_info_suggestion">Reboot into the system and connect via USB ADB, or use a Fastboot command to read variables.</string>
     <string name="repo_fastboot_no_shell">Shell isn\'t supported in Fastboot mode</string>
-    <string name="repo_fastboot_no_shell_suggestion">The device is in Fastboot mode. Use Fastboot commands like getvar or reboot.</string>
+    <string name="repo_fastboot_no_shell_suggestion">The device is in Fastboot mode. Use Fastboot commands such as getvar or reboot.</string>
     <string name="repo_device_name_android">Android device</string>
     <string name="repo_device_name_usb">USB device</string>
     <string name="repo_device_name_fastboot">Fastboot device</string>
@@ -412,7 +412,7 @@
     <string name="scrcpy_send_touch_failed">Failed to send the remote touch event</string>
     <string name="scrcpy_send_key_failed">Failed to send the remote key event</string>
     <string name="scrcpy_send_text_failed">Failed to send the remote text</string>
-    <string name="scrcpy_mirror_diagnostic_template">Current quality: %1$s. Start parameters: %2$s. Please re-enter screen mirroring; if it keeps failing, switch to the smooth quality preset.</string>
+    <string name="scrcpy_mirror_diagnostic_template">Quality: %1$s. Start parameters: %2$s. Re-enter mirroring, or switch to the Smooth preset if it keeps failing.</string>
     <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy server log:\n%2$s</string>
     <string name="scrcpy_socket_connect_failed">Unable to connect to the scrcpy socket: %1$s</string>
 
@@ -569,7 +569,7 @@
     <string name="pairing_pairing_with">Pairing with %1$s:%2$s</string>
     <string name="pairing_finding_port">Finding connect port\u2026</string>
     <string name="pairing_success_port_found">Paired successfully, found connect port %1$d.</string>
-    <string name="pairing_success_no_port">Paired successfully. No connect port was auto-discovered; please confirm the \"IP address &amp; port\" on the wireless debugging page before connecting.</string>
+    <string name="pairing_success_no_port">Paired. No connect port found automatically; confirm it on the wireless debugging page.</string>
     <string name="pairing_code_length_hint">The pairing code is usually 6 digits</string>
 
     <!-- ViewModel operation status: Screenshot -->
@@ -602,7 +602,7 @@
     <!-- ViewModel operation status: Home -->
     <string name="home_usb_permission_denied">USB permission denied</string>
     <string name="home_usb_permission_hint">Please allow sky adb to access this USB device in the system dialog, then retry.</string>
-    <string name="home_pairing_success_ip_filled">Paired successfully, IP filled in. Confirm the connect port (\"IP address &amp; port\" on the wireless debugging page) before connecting.</string>
+    <string name="home_pairing_success_ip_filled">Paired. IP filled in; confirm the connect port before connecting.</string>
     <string name="home_disconnected">Disconnected</string>
     <string name="home_cannot_connect">Cannot start connection</string>
     <string name="home_check_ip_port">Please check that the IP address and port are correct.</string>
@@ -735,7 +735,7 @@
     <string name="files_grant_storage_permission">Please grant storage permission.</string>
     <string name="mirror_toggle_keyboard">Show or hide text keyboard</string>
     <string name="mirror_hide_keyboard">Close text keyboard</string>
-    <string name="usb_connection_hint">Keep the data cable connected, enable USB debugging on the target and allow its debugging authorization prompt. Reconnect if authorization times out.</string>
+    <string name="usb_connection_hint">Keep the cable connected, enable USB debugging on the target and allow the authorization prompt. Reconnect if it times out.</string>
     <string name="ai_nav">AI</string>
     <string name="ai_title">AI Assistant</string>
     <string name="ai_config">Model settings</string>

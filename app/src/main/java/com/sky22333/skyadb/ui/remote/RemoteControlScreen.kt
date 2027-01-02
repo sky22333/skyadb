@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -50,6 +51,7 @@ import com.sky22333.skyadb.ui.components.AppGlassTopBar
 import com.sky22333.skyadb.ui.components.AppIcons
 import com.sky22333.skyadb.ui.components.AppSymbols
 import com.sky22333.skyadb.ui.components.GlassOverlayDialog
+import com.sky22333.skyadb.ui.components.LocalPageStartPadding
 import com.sky22333.skyadb.ui.components.rememberDialogMounted
 import com.sky22333.skyadb.ui.theme.AdbManagerTheme
 import com.sky22333.skyadb.ui.theme.AppDimens
@@ -122,6 +124,7 @@ internal fun RemoteControlContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .windowInsetsPadding(safe.only(WindowInsetsSides.Horizontal))
+                    .padding(start = LocalPageStartPadding.current)
                     .padding(inner)
                     .padding(bottom = maxOf(bottomPadding, bottomInset)),
             ) {
@@ -147,26 +150,34 @@ internal fun RemotePanel(modifier: Modifier = Modifier, onKeyClick: (RemoteKey) 
         modifier.padding(horizontal = AppDimens.ScreenPadding, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        val landscape = maxWidth >= 480.dp && maxWidth > maxHeight
+        // Two columns for landscape phones and tablets (including tall tablets where the width
+        // alone is enough); otherwise keep the classic portrait remote.
+        val widePanel = maxWidth >= 600.dp || (maxWidth >= 480.dp && maxWidth > maxHeight)
+        val panelMaxHeight = if (widePanel) 420.dp else 760.dp
+        val panelHeight = minOf(maxHeight, panelMaxHeight)
         // Short panels (small phones, split screen, landscape) use 48dp rows so the circular pad
         // keeps its 48dp keys instead of forcing the groups together.
-        val compact = maxHeight < 480.dp
+        val compact = panelHeight < 480.dp
         val rowHeight = if (compact) 48.dp else 56.dp
-        // Reserve the button rows and a minimum 10dp gap between the portrait groups; whatever
-        // is left goes to the circular pad, capped so tall phones keep visible air between groups.
+        // Reserve the button rows and a minimum gap; whatever is left goes to the circular pad,
+        // capped so tall screens keep balanced air between groups.
         val portraitRows = rowHeight * 4 + 16.dp
-        val directionSize = if (landscape) {
-            (maxHeight - rowHeight - 8.dp - 24.dp).coerceIn(144.dp, 224.dp)
+        val directionSize = if (widePanel) {
+            (panelHeight - rowHeight - 8.dp - 24.dp).coerceIn(144.dp, 224.dp)
         } else {
-            (maxHeight - portraitRows - 60.dp).coerceIn(144.dp, 224.dp)
+            (panelHeight - portraitRows - 60.dp).coerceIn(144.dp, 224.dp)
+        }
+        val panelModifier = if (widePanel) {
+            Modifier.widthIn(max = 640.dp).heightIn(max = panelMaxHeight).fillMaxSize()
+        } else {
+            Modifier.widthIn(max = 320.dp).heightIn(max = panelMaxHeight).fillMaxSize()
         }
         Box(
-            modifier = (if (landscape) Modifier.widthIn(max = 640.dp).fillMaxSize()
-                else Modifier.widthIn(max = 320.dp).fillMaxHeight().fillMaxWidth())
+            modifier = panelModifier
                 .squircleBackground(color = MiuixTheme.colorScheme.surfaceContainer, cornerRadius = AppDimens.SheetRadius)
                 .squircleBorder(width = 1.dp, color = MiuixTheme.colorScheme.dividerLine, cornerRadius = AppDimens.SheetRadius),
         ) {
-            if (landscape) {
+            if (widePanel) {
                 Row(
                     Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -174,7 +185,7 @@ internal fun RemotePanel(modifier: Modifier = Modifier, onKeyClick: (RemoteKey) 
                 ) {
                     Column(
                         Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceEvenly,
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         RemoteRow(powerKeys, rowHeight, onKeyClick)
@@ -182,7 +193,7 @@ internal fun RemotePanel(modifier: Modifier = Modifier, onKeyClick: (RemoteKey) 
                     }
                     Column(
                         Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceEvenly,
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                     ) {
                         RemoteRow(navigationKeys, rowHeight, onKeyClick)
                         RemoteRow(volumeKeys, rowHeight, onKeyClick)

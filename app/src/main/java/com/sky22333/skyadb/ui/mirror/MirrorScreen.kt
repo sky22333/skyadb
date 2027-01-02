@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -159,11 +162,15 @@ fun MirrorScreen(
             onClose = onBackClick,
         )
 
+        val horizontalSafe = WindowInsets.systemBars
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Horizontal)
         uiState.audioError?.let { error ->
             Row(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
+                    .windowInsetsPadding(horizontalSafe)
                     .padding(top = 56.dp, start = 16.dp, end = 16.dp)
                     .squircleBackground(Color.Black.copy(alpha = 0.72f), cornerRadius = 16.dp)
                     .padding(horizontal = 14.dp, vertical = 8.dp),
@@ -238,6 +245,9 @@ private fun MirrorTopActions(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
+            .windowInsetsPadding(
+                WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+            )
             .padding(12.dp),
         contentAlignment = Alignment.TopEnd,
     ) {
@@ -282,8 +292,12 @@ private fun MirrorControls(
 ) {
     Card(
         modifier = modifier
+            .widthIn(max = 640.dp)
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).only(WindowInsetsSides.Bottom))
+            .windowInsetsPadding(
+                WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+            )
             .padding(12.dp),
         cornerRadius = 24.dp,
         insideMargin = PaddingValues(0.dp),
@@ -391,7 +405,7 @@ private fun MirrorStatus(
     status: OperationStatus,
 ) {
     Card(
-        modifier = modifier.padding(24.dp),
+        modifier = modifier.widthIn(max = 360.dp).padding(24.dp),
         insideMargin = PaddingValues(0.dp),
         colors = CardDefaults.defaultColors(
             color = Color.Black.copy(alpha = 0.72f),

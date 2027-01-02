@@ -62,7 +62,9 @@ class PageVisualReviewTest {
             // Trigger the node's own click action instead of injecting a touch: tiles near the
             // bottom of a tab scroll just under the floating navigation bar, where a raw touch
             // would select a bar item instead.
-            compose.onNodeWithText(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            val node = compose.onNodeWithText(label)
+            runCatching { node.performScrollTo() }
+            node.performSemanticsAction(SemanticsActions.OnClick)
         }
         fun back() { shell("input keyevent KEYCODE_BACK"); compose.waitForIdle() }
         launchMainActivity("-f 0x10008000")
@@ -74,13 +76,13 @@ class PageVisualReviewTest {
                 assertTrue("ADB connection failed: $result", result is AdbOperationResult.Success)
             }
             capture("01-home")
-            compose.onNodeWithText(appString(R.string.home_pair_action)).performClick(); capture("02-pairing")
+            click(R.string.home_pair_action); capture("02-pairing")
             click(R.string.pairing_guide_title); capture("02-pairing-guide"); click(R.string.pairing_guide_title); back()
-            compose.onNodeWithText(appString(R.string.home_discover_action)).performClick(); capture("03-discovery"); back()
-            compose.onNodeWithText(appString(R.string.nav_settings)).performClick(); capture("04-settings")
+            click(R.string.home_discover_action); capture("03-discovery"); back()
+            click(R.string.nav_settings); capture("04-settings")
             click(R.string.settings_mirror_quality_title); capture("04-settings-options"); back()
             click(R.string.settings_diagnostics_title); capture("05-diagnostics"); back()
-            compose.onNodeWithText(appString(R.string.nav_details)).performClick(); capture("06-device")
+            click(R.string.nav_details); capture("06-device")
             if (host != null) {
                 compose.onNodeWithText(appString(R.string.connection_state_connected)).performClick()
                 compose.onNodeWithText(appString(R.string.section_system_info)).assertIsDisplayed()

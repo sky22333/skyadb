@@ -140,7 +140,7 @@
     <string name="local_apps_refresh_desc">重新整理本機應用程式</string>
     <string name="local_apps_search_label">搜尋本機應用程式</string>
     <string name="local_apps_user_apps_title">使用者應用程式</string>
-    <string name="local_apps_list_desc_format">共 %1$d 個，僅支援可啟動的單一 APK 應用程式</string>
+    <string name="local_apps_list_desc_format">共 %1$d 個 · 僅支援可啟動的單一 APK 應用</string>
     <string name="local_apps_empty_title">沒有可顯示的應用程式</string>
     <string name="local_apps_empty_message">找不到使用者應用程式，或目前的搜尋沒有結果。</string>
     <string name="local_apps_install_unsupported">不支援</string>
@@ -234,13 +234,13 @@
     <string name="command_copy_result">複製結果</string>
     <string name="command_result_copied">已複製結果</string>
     <string name="fastboot_command_placeholder">例如 fastboot getvar product</string>
-    <string name="adb_command_input_hint">可輸入含或不含 adb shell 前綴的 Shell 指令。</string>
-    <string name="fastboot_command_input_hint">可輸入 fastboot getvar product 或 getvar:product。</string>
+    <string name="adb_command_input_hint">可直接輸入 Shell 指令，可含 adb shell 前綴。</string>
+    <string name="fastboot_command_input_hint">例如 fastboot getvar product 或 getvar:product。</string>
     <string name="command_wrong_mode">指令前綴與目前的連線不符。請連線相符類型的 ADB 或 Fastboot 裝置。</string>
-    <string name="command_devices_hint">devices 會列出主機上的裝置。請在首頁的 USB OTG 中查看已連線的裝置。</string>
-    <string name="command_host_only_hint">此處不支援這個桌面版的指令。請改用連線、應用程式或檔案管理頁面進行這些操作。</string>
-    <string name="command_client_options_hint">指令會使用本應用程式所連線的裝置。請移除 -s、-d、-t 等桌面版選項；不支援互動式 Shell 選項。</string>
-    <string name="command_fastboot_syntax_hint">請輸入單一 Fastboot 指令，例如 fastboot getvar product、getvar:product 或 fastboot reboot。</string>
+    <string name="command_devices_hint">devices 會列出主機上的裝置，請在首頁的 USB OTG 查看。</string>
+    <string name="command_host_only_hint">此處不支援這個桌面版指令，請改用應用程式內對應的頁面。</string>
+    <string name="command_client_options_hint">請移除 -s、-d、-t 等桌面選項；不支援互動式 Shell。</string>
+    <string name="command_fastboot_syntax_hint">請輸入單一 Fastboot 指令，例如 fastboot getvar product 或 reboot。</string>
     <string name="command_fastboot_file_hint">此指令需要映像檔傳輸流程。這個主控台不支援上傳或刷入映像檔。</string>
     <string name="action_execute">執行</string>
     <string name="shell_output_title">輸出</string>
@@ -286,8 +286,8 @@
     <string name="action_collapse">收合</string>
     <string name="action_expand">展開</string>
     <string name="pairing_guide_step1">在目標裝置上開啟無線偵錯，並選擇使用配對碼配對。</string>
-    <string name="pairing_guide_step2">輸入配對對話框中顯示的 IP、暫時通訊埠與 6 位數配對碼。</string>
-    <string name="pairing_guide_step3">配對成功後，點選「前往連線」並確認位址即可連線。</string>
+    <string name="pairing_guide_step2">輸入配對對話框中的 IP、通訊埠與 6 位數配對碼。</string>
+    <string name="pairing_guide_step3">配對成功後點選「前往連線」並確認位址即可連線。</string>
     <string name="pairing_info_title">配對資訊</string>
     <string name="pairing_ip_label">配對 IP</string>
     <string name="pairing_port_label">配對通訊埠</string>
@@ -390,7 +390,7 @@
     <string name="repo_fastboot_no_device_info">Fastboot 模式下無法取得裝置詳細資料</string>
     <string name="repo_fastboot_no_device_info_suggestion">請重新開機進入系統並透過 USB ADB 連線，或使用 Fastboot 指令讀取變數。</string>
     <string name="repo_fastboot_no_shell">Fastboot 模式不支援 Shell</string>
-    <string name="repo_fastboot_no_shell_suggestion">裝置目前處於 Fastboot 模式。請使用 getvar 或 reboot 等 Fastboot 指令。</string>
+    <string name="repo_fastboot_no_shell_suggestion">裝置目前處於 Fastboot 模式。請使用 getvar 或 reboot 等指令。</string>
     <string name="repo_device_name_android">Android 裝置</string>
     <string name="repo_device_name_usb">USB 裝置</string>
     <string name="repo_device_name_fastboot">Fastboot 裝置</string>
@@ -406,7 +406,7 @@
     <string name="scrcpy_send_touch_failed">無法傳送遠端觸控事件</string>
     <string name="scrcpy_send_key_failed">無法傳送遠端按鍵事件</string>
     <string name="scrcpy_send_text_failed">無法傳送遠端文字</string>
-    <string name="scrcpy_mirror_diagnostic_template">目前畫質：%1$s。啟動參數：%2$s。請重新進入螢幕鏡射；若持續失敗，請改用流暢畫質預設。</string>
+    <string name="scrcpy_mirror_diagnostic_template">目前畫質：%1$s。啟動參數：%2$s。請重新進入鏡射；持續失敗可改用流暢畫質。</string>
     <string name="scrcpy_mirror_diagnostic_with_log">%1$s\nscrcpy 伺服器記錄：\n%2$s</string>
     <string name="scrcpy_socket_connect_failed">無法連線到 scrcpy socket：%1$s</string>
 
@@ -563,7 +563,7 @@
     <string name="pairing_pairing_with">正在與 %1$s:%2$s 配對</string>
     <string name="pairing_finding_port">正在尋找連線通訊埠…</string>
     <string name="pairing_success_port_found">配對成功，已找到連線通訊埠 %1$d。</string>
-    <string name="pairing_success_no_port">配對成功。未自動探索到連線通訊埠；連線前請先在無線偵錯頁面確認「IP 位址和通訊埠」。</string>
+    <string name="pairing_success_no_port">配對成功，未自動探索到連線通訊埠；請在無線偵錯頁面確認後連線。</string>
     <string name="pairing_code_length_hint">配對碼通常為 6 位數</string>
 
     <!-- ViewModel operation status: Screenshot -->
@@ -596,7 +596,7 @@
     <!-- ViewModel operation status: Home -->
     <string name="home_usb_permission_denied">USB 權限遭拒</string>
     <string name="home_usb_permission_hint">請在系統對話框中允許 sky adb 存取此 USB 裝置，然後再試一次。</string>
-    <string name="home_pairing_success_ip_filled">配對成功，已填入 IP。連線前請先確認連線通訊埠（無線偵錯頁面上的「IP 位址和通訊埠」）。</string>
+    <string name="home_pairing_success_ip_filled">配對成功，已填入 IP；確認連線通訊埠後連線。</string>
     <string name="home_disconnected">已中斷連線</string>
     <string name="home_cannot_connect">無法開始連線</string>
     <string name="home_check_ip_port">請檢查 IP 位址與通訊埠是否正確。</string>
@@ -729,7 +729,7 @@
     <string name="files_grant_storage_permission">請授予儲存空間權限。</string>
     <string name="mirror_toggle_keyboard">顯示或隱藏文字鍵盤</string>
     <string name="mirror_hide_keyboard">關閉文字鍵盤</string>
-    <string name="usb_connection_hint">請保持資料線連接，在目標裝置上開啟 USB 偵錯，並允許其偵錯授權提示。若授權逾時，請重新連線。</string>
+    <string name="usb_connection_hint">請連接線材，在目標裝置開啟 USB 偵錯並允許授權；逾時可重新連線。</string>
     <string name="ai_nav">AI</string>
     <string name="ai_title">AI 助理</string>
     <string name="ai_config">模型設定</string>

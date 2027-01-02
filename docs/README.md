@@ -31,6 +31,7 @@ sky adb 是一款运行在 Android 手机上的支持简体中文和英文的 AD
 - MCP：配置 Streamable HTTP 服务，发现并调用远端工具，支持 Bearer Token 和连接测试。
 - 诊断日志：记录进程内错误和异常，支持复制排查。
 - 设置：支持默认端口、连接超时、命令超时、扫描网段、屏幕镜像画质、主题模式配置。
+- 自适应与性能：按官方 OS4 壳层在可用宽度 ≥600dp 且（宽度 ≥840dp 或高度 < 宽度×1.2）时切换为浮动玻璃导航栏和固定顶栏；全宽背景与 `page` 录制之上通过 `LocalPageStartPadding` 只偏移内容与顶栏前景，导航栏使用不含自身的独立录制。页面内容在 840dp 内居中，文件管理宽屏双栏、遥控器横屏双区、AI 欢迎页与弹窗按可用高度自适应。可滚动区域只保留一个 overscroll 效果；AI 草稿与流式回答分别用独立 `StateFlow` 订阅，输入不再重组整页；Tab 状态由 `SaveableStateHolder` 跨切页与子页保留。
 
 ## 技术栈
 
@@ -233,7 +234,7 @@ git diff --check
 
 单元测试覆盖输入校验、错误处理、协议编码、状态模型、AI 工具及历史，以及 Fastboot 多包响应、总超时、取消、输出上限和异常关闭。真机测试覆盖单帧解码输出、镜像键盘开关、USB ADB 并发与文件往返、镜像 Surface 重建，以及 Fastboot 摘要、多行响应、失败后的查询和界面复制。USB 测试要求本机作为 OTG 主机连接对应模式下已授权的目标；缺少目标时跳过对应测试。
 
-Instrumentation 界面测试可在真机用 `adb shell am instrument -w -e class <测试类或 #方法> com.sky22333.skyadb.test/androidx.test.runner.AndroidJUnitRunner` 运行（前提：`app-debug-androidTest.apk` 已安装；HyperOS/MIUI 首次安装新测试包需在设备上确认「USB 安装」弹窗）。在该类系统上需注意：运行前结束 `uiautomator` 进程（其占用 UiAutomation 会导致 `UiAutomationService already registered`）；`ActivityScenario`/`createAndroidComposeRule` 的自动启动会被后台启动限制拦截而一直等待，界面测试统一改用 shell `am start` 后通过 `ActivityLifecycleMonitorRegistry` 取得 `MainActivity` 再 `setContent`；真机页面巡检对可能被悬浮底栏覆盖的节点使用语义 `OnClick` 动作而非坐标点击。界面测试通过 `launchMainActivity` 按运行时包名启动界面（可在 `applicationId` 带后缀的隔离验证包上运行），覆盖：`HomeContentTest`（已连接/未连接首页与 2×2 磁贴布局）、`AppsContentMenuTest` / `AppActionMenuUiTest`（整页托管的应用操作菜单、导出与卸载确认）、`AppsConnectedFlowTest`（应用菜单启动与卸载经 `AppsViewModel` + 仓库）、`DeviceHeaderTest`（设备信息弹窗、重启菜单、Fastboot 磁贴与弹窗、槽位选择与归档条目操作）、`DeviceConnectedFlowTest`（设备信息弹窗与重启菜单经 `DeviceViewModel` + 仓库）、`FileActionsUiTest`（长按操作、详情、重命名/删除确认/新建文件夹弹窗）、`RemoteControlUiTest`（多尺寸/横屏/大字体下按键不重叠、组间留白、点击经仓库分发与错误详情弹窗）、`SystemLogUiTest`（日志筛选与经仓库读取）、`AiStreamingVisualTest`（本地 SSE 服务驱动真实 `AiViewModel` + `AiScreen`，长回复、表格与运行中截图）、`PageVisualReviewTest`（真机遍历全部页面并截图到 `Android/data/com.sky22333.skyadb/files/visual-review`）。
+Instrumentation 界面测试可在真机用 `adb shell am instrument -w -e class <测试类或 #方法> com.sky22333.skyadb.test/androidx.test.runner.AndroidJUnitRunner` 运行（前提：`app-debug-androidTest.apk` 已安装；HyperOS/MIUI 首次安装新测试包需在设备上确认「USB 安装」弹窗）。在该类系统上需注意：运行前结束 `uiautomator` 进程（其占用 UiAutomation 会导致 `UiAutomationService already registered`）；`ActivityScenario`/`createAndroidComposeRule` 的自动启动会被后台启动限制拦截而一直等待，界面测试统一改用 shell `am start` 后通过 `ActivityLifecycleMonitorRegistry` 取得 `MainActivity` 再 `setContent`；真机页面巡检对可能被悬浮底栏覆盖的节点使用语义 `OnClick` 动作而非坐标点击。界面测试通过 `launchMainActivity` 按运行时包名启动界面（可在 `applicationId` 带后缀的隔离验证包上运行），覆盖：`HomeContentTest`（已连接/未连接首页与 2×2 磁贴布局）、`AppsContentMenuTest` / `AppActionMenuUiTest`（整页托管的应用操作菜单、导出与卸载确认）、`AppsConnectedFlowTest`（应用菜单启动与卸载经 `AppsViewModel` + 仓库）、`DeviceHeaderTest`（设备信息弹窗、重启菜单、Fastboot 磁贴与弹窗、槽位选择与归档条目操作）、`DeviceConnectedFlowTest`（设备信息弹窗与重启菜单经 `DeviceViewModel` + 仓库）、`FileActionsUiTest`（长按操作、详情、重命名/删除确认/新建文件夹弹窗）、`RemoteControlUiTest`（多尺寸/横屏/大字体下按键不重叠、组间留白、点击经仓库分发与错误详情弹窗）、`SystemLogUiTest`（日志筛选与经仓库读取）、`AiStreamingVisualTest`（本地 SSE 服务驱动真实 `AiViewModel` + `AiScreen`，长回复、表格与运行中截图）、`PageVisualReviewTest`（真机遍历全部页面并截图到 `Android/data/com.sky22333.skyadb/files/visual-review`，点击统一走语义 `OnClick`，竖屏与横屏/宽屏均可执行）。
 
 `FastbootUiTest` 默认只查询和复制结果。显式传入 instrumentation 参数 `fastbootReboot=bootloader` 或 `fastbootReboot=system` 时额外验证对应重启按钮及会话清理，测试结束后目标设备停留在所选模式。额外传入 `fastbootPrepare=true` 可从已授权的 USB ADB 目标重启到 Bootloader，再执行本轮测试；未显式指定时不会切换目标模式。
 
