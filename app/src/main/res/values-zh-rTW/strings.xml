@@ -83,7 +83,7 @@
     <!-- Device screen -->
     <string name="device_details_title">裝置詳細資料</string>
     <string name="device_refresh_info_desc">重新整理裝置資訊</string>
-    <string name="device_connect_hint">點選名稱查看詳細資料，點選狀態可重新開機</string>
+    <string name="device_connect_hint">點選查看裝置資訊</string>
     <string name="device_disconnected_hint">請先在「裝置連線」頁連線裝置，再管理應用程式、檔案與螢幕</string>
     <string name="section_group_apps">應用程式與安裝</string>
     <string name="section_group_files_screen">檔案與螢幕</string>

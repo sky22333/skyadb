@@ -89,7 +89,7 @@
     <!-- Device screen -->
     <string name="device_details_title">Device details</string>
     <string name="device_refresh_info_desc">Refresh device info</string>
-    <string name="device_connect_hint">Tap name for details, status to reboot</string>
+    <string name="device_connect_hint">Tap to view device info</string>
     <string name="device_disconnected_hint">Connect on the Devices tab to get started</string>
     <string name="section_group_apps">Apps &amp; installs</string>
     <string name="section_group_files_screen">Files &amp; screen</string>

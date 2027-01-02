@@ -83,7 +83,7 @@
     <!-- Device screen -->
     <string name="device_details_title">设备详情</string>
     <string name="device_refresh_info_desc">刷新设备信息</string>
-    <string name="device_connect_hint">点击名称查看信息，点击状态重启</string>
+    <string name="device_connect_hint">点击查看设备信息</string>
     <string name="device_disconnected_hint">请先在「设备连接」页连接设备，再管理应用、文件与屏幕</string>
     <string name="section_group_apps">应用与安装</string>
     <string name="section_group_files_screen">文件与屏幕</string>
